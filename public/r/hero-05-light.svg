@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="304" height="152" viewBox="0 0 304 152">
+  <rect width="304" height="152" fill="#ffffff"/>
+  <text x="20" y="30" font-family="'Courier New', monospace" font-size="13" fill="#111111">The fastest way to</text>
+  <text x="20" y="48" font-family="'Courier New', monospace" font-size="13" font-weight="700" fill="#111111">design your</text>
+  <text x="20" y="66" font-family="'Courier New', monospace" font-size="13" font-weight="700" fill="#111111">product</text>
+  <rect x="20" y="86" width="24" height="6" fill="#ff02d0"/>
+  <rect x="50" y="86" width="24" height="6" fill="#7c4dff"/>
+  <rect x="80" y="86" width="24" height="6" fill="#00e5ff"/>
+  <rect x="110" y="86" width="24" height="6" fill="#76ff03"/>
+  <rect x="140" y="86" width="24" height="6" fill="#ffc400"/>
+  <rect x="170" y="86" width="24" height="6" fill="#ff5722"/>
+</svg>

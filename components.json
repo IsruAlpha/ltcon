@@ -22,6 +22,11 @@
   "menuColor": "default",
   "menuAccent": "subtle",
   "registries": {
-    "@evilbuttons": "https://evilbuttons.radiumcoders.com/r/{name}.json"
+    "@evilbuttons": "https://evilbuttons.radiumcoders.com/r/{name}.json",
+    "@efferd": "https://efferd.com/r/{style}/{name}.json",
+    "@icons0": "https://icons0.dev/r/{name}.json",
+    "@tailark-oss": "https://oss.tailark.com/r/{name}",
+    "@soundcn": "https://soundcn.xyz/r/{name}.json",
+    "@uiarc": "https://uiarc.dev/r/{name}.json"
   }
 }

@@ -1,20 +1,27 @@
 import type { Metadata } from "next";
-import { Geist, Lora } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+import { ThemeProvider } from "@/components/theme-provider";
+import ConvexClientProvider from "@/components/ConvexClientProvider";
 import "./globals.css";
+import "@/components/launch-kit.css";
+import "@/components/arc/foundation.css";
 
 const geist = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
 });
 
-const lora = Lora({
-  variable: "--font-lora",
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
   subsets: ["latin"],
 });
 
 export const metadata: Metadata = {
-  title: "ሰዓት — Ethiopian Time Converter",
-  description: "Convert AM/PM time to Ethiopian time",
+  title: "Land — Find Your Next Idea",
+  description: "Discover hand-picked project ideas from the best corners of the internet",
+  icons: {
+    icon: "/favicon.svg",
+  },
 };
 
 export default function RootLayout({
@@ -23,12 +30,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <body
-        suppressHydrationWarning
-        className={`${geist.variable} ${lora.variable} antialiased`}
-      >
-        {children}
+    <html lang="en" className={`dark ${geist.variable} ${geistMono.variable}`} data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("theme");var l=t==="light";var d=document.documentElement;d.classList.toggle("light",l);d.classList.toggle("dark",!l);d.dataset.theme=l?"light":"dark"}catch(e){}`,
+          }}
+        />
+      </head>
+      <body suppressHydrationWarning className="antialiased">
+        <ThemeProvider>
+          <ConvexClientProvider>
+            {children}
+          </ConvexClientProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

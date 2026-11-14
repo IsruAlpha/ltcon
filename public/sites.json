@@ -1,0 +1,191 @@
+[
+    {
+        "title": "Typewolf",
+        "url": "https://www.typewolf.com",
+        "description": "Helps designers choose the perfect font combination.",
+        "favicon": null,
+        "image": "https://www.typewolf.com/assets/img/typewolf-og.png"
+    },
+    {
+        "title": "One Page Love",
+        "url": "https://onepagelove.com",
+        "description": "One Page website design gallery and templates.",
+        "favicon": null,
+        "image": "https://assets.onepagelove.com/cdn-cgi/image/width=1200,height=628,fit=cover,gravity=top,format=jpg,quality=85/wp-content/uploads/global/one-page-love-meta.jpg"
+    },
+    {
+        "title": "Godly",
+        "url": "https://godly.website",
+        "description": "The best website design inspiration on the Internet.",
+        "favicon": null,
+        "image": "https://recent.design/og.png"
+    },
+    {
+        "title": "SaaS Landing Page",
+        "url": "https://saaslandingpage.com",
+        "description": "Discover the best SaaS landing page designs.",
+        "favicon": null,
+        "image": "https://saaslandingpage.com/wp-content/uploads/2023/12/Link-Share-Img@2x.png"
+    },
+    {
+        "title": "Landingfolio",
+        "url": "https://www.landingfolio.com",
+        "description": "Inspiration for landing pages, websites, and dashboards.",
+        "favicon": null,
+        "image": "https://landingfolio.com/og-image.png"
+    },
+    {
+        "title": "Collect UI",
+        "url": "https://collectui.com",
+        "description": "16700+ UI examples for your design inspiration.",
+        "favicon": null,
+        "image": "https://collectui.com/og-image.jpg"
+    },
+    {
+        "title": "shadcn/ui",
+        "url": "https://ui.shadcn.com",
+        "description": "Beautifully designed components built with Radix UI and Tailwind CSS.",
+        "favicon": null,
+        "image": "https://ui.shadcn.com/og?title=The%20Foundation%20for%20your%20Design%20System&description=Composable%2C%20accessible%20components%20and%20files."
+    },
+    {
+        "title": "Minimal Gallery",
+        "url": "https://minimal.gallery",
+        "description": "A minimal gallery of beautiful web design inspiration.",
+        "favicon": null,
+        "image": "https://21ef0880.delivery.rocketcdn.me/wp-content/themes/minimalgallery/assets/img/meta/og.jpg"
+    },
+    {
+        "title": "Muzli",
+        "url": "https://muz.li",
+        "description": "Design inspiration & news from the best web design trends.",
+        "favicon": null,
+        "image": "https://muz.li/og.png"
+    },
+    {
+        "title": "Mobbin",
+        "url": "https://mobbin.com",
+        "description": "Browse the best mobile and web design patterns and screens.",
+        "favicon": null,
+        "image": "https://framerusercontent.com/assets/FE3uqmxi41SxsiiVq9JNJC1Pwc.png"
+    },
+    {
+        "title": "Refero",
+        "url": "https://refero.design",
+        "description": "Handpicked web design inspiration with real product screenshots.",
+        "favicon": null,
+        "image": "https://refero.design/open-graph-5-1200x630.png"
+    },
+    {
+        "title": "SaaSFrame",
+        "url": "https://www.saasframe.io",
+        "description": "Browse thousands of SaaS landing page screenshots.",
+        "favicon": null,
+        "image": "https://cdn.prod.website-files.com/5e9dc792e1210c2d5df7eba4/63f2c6022d342cc2330d5ff4_SaaSFrame%20PH%201.webp"
+    },
+    {
+        "title": "UISources",
+        "url": "https://uisources.com",
+        "description": "Real app UI screenshots and design patterns.",
+        "favicon": null,
+        "image": "https://screensdesign.com/img/sd_preview_v2.jpg?v=2"
+    },
+    {
+        "title": "Land-book",
+        "url": "https://land-book.com",
+        "description": "Website designs for inspiration: landing pages and portfolios.",
+        "favicon": null,
+        "image": "https://cdn.land-book.com/assets/og-image.webp"
+    },
+    {
+        "title": "Product Hunt",
+        "url": "https://www.producthunt.com",
+        "description": "The best new products in tech. Every day, discover what's new.",
+        "favicon": "https://ph-static.imgix.net/ph-favicon-32x32.png",
+        "image": "https://ph-static.imgix.net/ph-logo-1.png?auto=format"
+    },
+    {
+        "title": "Indie Hackers",
+        "url": "https://www.indiehackers.com",
+        "description": "Learn from and connect with people building profitable online businesses.",
+        "favicon": null,
+        "image": "https://www.indiehackers.com/images/shareables/home.jpg"
+    },
+    {
+        "title": "Sidebar",
+        "url": "https://sidebar.io",
+        "description": "The best design links of the day, curated daily.",
+        "favicon": null,
+        "image": "https://sidebar.io/img/sidebar_social.png"
+    },
+    {
+        "title": "Crisp",
+        "url": "https://crisp.im",
+        "description": "Clean, modern web design inspiration from real products.",
+        "favicon": null,
+        "image": "https://crisp.chat/__og-image__/static/en/og.png"
+    },
+    {
+        "title": "TemplateMo",
+        "url": "https://www.templatemo.com",
+        "description": "Free CSS templates for websites. Download responsive HTML layouts.",
+        "favicon": null,
+        "image": "https://templatemo.com/banners/templatemo_600x400_2.jpg"
+    },
+    {
+        "title": "Awwwards",
+        "url": "https://awwwards.com",
+        "description": "Website awards recognizing the best developers, designers, and web agencies.",
+        "favicon": "https://assets.awwwards.com/assets/images/favicon.svg",
+        "image": null
+    },
+    {
+        "title": "Dribbble",
+        "url": "https://dribbble.com",
+        "description": "Discover the world's top designers & creatives.",
+        "favicon": "https://cdn.dribbble.com/assets/favicon-b38525134603b9513174ec887944bde1a9379887a2e36558a448707a8618d0b7.ico",
+        "image": null
+    },
+    {
+        "title": "Behance",
+        "url": "https://www.behance.net",
+        "description": "Showcase and discover the latest work from top online portfolios.",
+        "favicon": "https://a5.behance.net/825244f697966f987b70088fd5024123527265aa/img/favicon.ico",
+        "image": null
+    },
+    {
+        "title": "Httpster",
+        "url": "https://httpster.net",
+        "description": "An archive of the best web design inspiration.",
+        "favicon": null,
+        "image": null
+    },
+    {
+        "title": "Screenlane",
+        "url": "https://screenlane.com",
+        "description": "Explore recorded user flows, app screens, and UI patterns.",
+        "favicon": null,
+        "image": null
+    },
+    {
+        "title": "Logggos",
+        "url": "https://logggos.com",
+        "description": "A curated collection of the best logo designs.",
+        "favicon": null,
+        "image": null
+    },
+    {
+        "title": "Page Flows",
+        "url": "https://pageflows.com",
+        "description": "Recorded user flows from the best mobile and web apps.",
+        "favicon": null,
+        "image": null
+    },
+    {
+        "title": "UI Movement",
+        "url": "https://uimovement.com",
+        "description": "A community of design lovers. Share and discover UI inspiration.",
+        "favicon": null,
+        "image": null
+    }
+]

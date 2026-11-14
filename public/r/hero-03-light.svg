@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="304" height="152" viewBox="0 0 304 152">
+  <rect width="304" height="152" fill="#ffffff"/>
+  <text x="20" y="34" font-family="'Courier New', monospace" font-size="18" font-weight="700" fill="#111111">DIGITAL</text>
+  <text x="20" y="56" font-family="'Courier New', monospace" font-size="18" font-weight="700" fill="#111111">PRODUCTS</text>
+  <text x="20" y="78" font-family="'Courier New', monospace" font-size="18" font-weight="700" fill="#111111">DESIGN</text>
+  <text x="88" y="78" font-family="'Courier New', monospace" font-size="18" fill="#e0245e">&#9829;</text>
+  <text x="104" y="78" font-family="'Courier New', monospace" font-size="18" font-weight="700" fill="#111111">CODE</text>
+  <rect x="20" y="100" width="40" height="6" fill="#4353ff"/>
+  <rect x="66" y="100" width="40" height="6" fill="#01c3ff"/>
+  <rect x="112" y="100" width="40" height="6" fill="#a259ff"/>
+</svg>

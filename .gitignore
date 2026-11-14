@@ -24,6 +24,11 @@
 .DS_Store
 *.pem
 
+# local env — never commit secrets
+.env
+.env.local
+.env*.local
+
 # debug
 npm-debug.log*
 yarn-debug.log*
@@ -40,3 +45,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local dev output and scratch files
+*.log
+.devlog.txt
+.dom.txt
+page-check.html
+shot-*.png
+nul
+
+# local tooling binaries
+webclaw.exe
+webclaw-server.exe
