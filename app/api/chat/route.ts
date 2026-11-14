@@ -1,4 +1,4 @@
-import { streamText } from "ai";
+import { streamText, type ModelMessage } from "ai";
 import { api } from "@/convex/_generated/api";
 import { fetchAuthMutation, fetchAuthQuery, getToken } from "@/lib/auth-server";
 import { describeProviderError, getAiModel, getAiProvider } from "@/lib/ai";
@@ -112,16 +112,17 @@ export async function POST(req: Request) {
 
     // Convert UIMessages to simple { role, content } format
     const modelMessages = messages
-      .map((msg) => {
+      .map((msg): ModelMessage | null => {
         const text = (msg.parts ?? [])
           .filter((part) => part.type === "text")
           .map((part) => part.text ?? "")
           .join("")
           .trim();
         if (!text || text === "Thinking...") return null;
-        return { role: msg.role ?? "user", content: text };
+        const role = msg.role === "assistant" ? "assistant" : "user";
+        return { role, content: text };
       })
-      .filter((m): m is { role: string; content: string } => m !== null);
+      .filter((m): m is ModelMessage => m !== null);
 
     const result = streamText({
       model: getAiModel(provider),
