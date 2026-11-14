@@ -1,40 +1,86 @@
-# Welcome to your Convex + Next.js app
+# Land
 
-This is a [Convex](https://convex.dev/) project created with [`npm create convex`](https://www.npmjs.com/package/create-convex).
+Find your next idea, then hand it to your coding agent.
 
-After the initial setup (<2 minutes) you'll have a working full-stack app using:
+Land is a workspace for turning a half-formed product idea into something an
+agent can actually build. Spin for an idea, get a `design.md` written for it,
+and download the file to drop straight into Claude Code, Cursor, or whatever
+you build in.
 
-- Convex as your backend (database, server logic)
-- [React](https://react.dev/) as your frontend (web page interactivity)
-- [Next.js](https://nextjs.org/) for optimized web hosting and page routing
-- [Tailwind](https://tailwindcss.com/) for building great looking accessible UI
+## What's in it
 
-## Get started
+- **Spin** — a slot machine for app ideas. Land one and press *build it*.
+- **Launch Kit** — turns the spun idea into a complete design system
+  document: colour and type tokens, components, do's and don'ts, and a
+  paste-ready agent prompt guide. Preview it, then download `design.md`.
+- **AI Chat** — a co-founder for picking what to build and how.
+- **Projects** — a curated gallery of sites worth studying.
 
-If you just cloned this codebase and didn't use `npm create convex`, run:
+## Launch Kit
 
-```
+`design-references/` holds five style references — Vercel, Cursor, Linear,
+Supabase and Resend. The generator picks the one that best fits the idea,
+then writes a *new* system in that aesthetic: product-specific colour names,
+real hex values, real type scales, real spacing. The reference is the
+aesthetic DNA, never the content.
+
+One generation costs about 15k tokens and draws from the same pool as the
+chat.
+
+| Plan  | design.md documents / month |
+| ----- | --------------------------- |
+| Hobby | 2                           |
+| Pro   | 6                           |
+| Scale | Unlimited                   |
+
+The allowance is enforced in Convex rather than in the route, so it cannot be
+bypassed by calling the endpoint directly. A slot is reserved before the
+model runs and refunded if generation fails.
+
+## Stack
+
+- [Convex](https://convex.dev/) — database, auth, server logic
+- [Next.js](https://nextjs.org/) — app router, route handlers
+- [Tailwind CSS v4](https://tailwindcss.com/) — styling
+- [better-auth](https://www.better-auth.com/) via `@convex-dev/better-auth`
+- [AI SDK](https://ai-sdk.dev/) — chat and generation
+
+## Getting started
+
+```bash
 npm install
 npm run dev
 ```
 
-If you're reading this README on GitHub and want to use this template, run:
+`npm run dev` starts `convex dev` and `next dev` together.
 
-```
-npm create convex@latest -- -t nextjs
-```
+### Environment
 
-## Learn more
+Copy `.env.example` to `.env.local` and fill it in. The pieces that matter:
 
-To learn more about developing your project with Convex, check out:
+| Variable | What it does |
+| --- | --- |
+| `NEXT_PUBLIC_CONVEX_URL` | Your Convex deployment |
+| `NEXT_PUBLIC_CONVEX_SITE_URL` | Your Convex site URL (ends in `.convex.site`) |
+| `BETTER_AUTH_SECRET` | Auth signing secret |
+| `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL` | The OpenAI-compatible provider used by the chat and the Launch Kit |
+| `POLAR_ORGANIZATION_TOKEN`, `POLAR_*_PRODUCT_ID` | Card payments |
+| `LINKS_ET_API_KEY` | Telebirr (Birr) receipts |
 
-- The [Tour of Convex](https://docs.convex.dev/get-started) for a thorough introduction to Convex principles.
-- The rest of [Convex docs](https://docs.convex.dev/) to learn about all Convex features.
-- [Stack](https://stack.convex.dev/) for in-depth articles on advanced topics.
+`AI_BASE_URL` / `AI_API_KEY` / `AI_MODEL` take precedence over the older
+`CLEANAPIS_API_KEY` / `CLEANAPIS_MODEL`, so the provider can be swapped
+without touching the code.
 
-## Join the community
+## Scripts
 
-Join thousands of developers building full-stack apps with Convex:
+| Script | What it does |
+| --- | --- |
+| `node scripts/launch-kit-smoke.mjs` | Runs the two model calls the Launch Kit makes and writes the result to `launch-kit-sample.md` — for iterating on the prompts without spending UI allowance |
+| `node scripts/mock-provider.mjs` | A local OpenAI-compatible mock, for exercising the app without provider credit (`AI_BASE_URL=http://localhost:3200/v1`) |
+| `scripts/launch-kit-e2e.ps1` | End-to-end check: sign up, generate, verify the plan limits |
+| `scripts/launch-kit-plans.ps1` | Verifies the Hobby / Pro / Scale allowances |
+| `scripts/launch-kit-refund.ps1` | Verifies a failed generation refunds its slot |
 
-- Join the [Convex Discord community](https://convex.dev/community) to get help in real-time.
-- Follow [Convex on GitHub](https://github.com/get-convex/), star and contribute to the open-source implementation of Convex.
+## License
+
+MIT
