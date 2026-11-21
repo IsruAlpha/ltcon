@@ -119,6 +119,30 @@ export default defineSchema({
     resetAt: v.number(),
   })
     .index("by_user", ["userId"]),
+  /**
+   * Bring-your-own-key AI settings. The API key is stored encrypted at rest;
+   * decryption happens only on the server using BYOK_ENCRYPTION_KEY. The raw
+   * key is never returned to the client.
+   */
+  user_ai_settings: defineTable({
+    userId: v.string(),
+    provider: v.union(v.literal("openai-compatible")),
+    baseURL: v.string(),
+    model: v.string(),
+    /** AES-256-GCM ciphertext (base64). */
+    encryptedKey: v.string(),
+    /** IV used for encryption (base64). */
+    keyIv: v.string(),
+    /** Auth tag (base64). */
+    keyTag: v.string(),
+    /** Last 4 characters of the key, for display only. */
+    keyHint: v.string(),
+    /** Where the user wants their key used. */
+    useForChat: v.boolean(),
+    useForLaunchKit: v.boolean(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
   used_receipts: defineTable({
     userId: v.string(),
     ref: v.string(),

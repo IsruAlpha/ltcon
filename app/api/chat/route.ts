@@ -1,7 +1,8 @@
 import { streamText, type ModelMessage } from "ai";
 import { api } from "@/convex/_generated/api";
 import { fetchAuthMutation, fetchAuthQuery, getToken } from "@/lib/auth-server";
-import { describeProviderError, getAiModel, getAiProvider } from "@/lib/ai";
+import { describeProviderError, getAiModel } from "@/lib/ai";
+import { resolveProviderForFeature } from "@/lib/user-ai";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -61,11 +62,8 @@ type IncomingMessage = {
 type IncomingBody = { messages?: IncomingMessage[] };
 
 export async function POST(req: Request) {
+  let providerSource: "user" | "platform" = "platform";
   try {
-    if (!getAiProvider().apiKey) {
-      return jsonError("Chat is not configured (missing AI provider key).", 500);
-    }
-
     const body = (await req.json()) as IncomingBody;
     const messages = body?.messages ?? [];
 
@@ -73,9 +71,7 @@ export async function POST(req: Request) {
      * Server-side auth + plan enforcement.
      *
      * The chat lives behind a signed-in wall, but the route is public, so we
-     * verify the session here instead of trusting the client. If our own auth
-     * plumbing hiccups we never block the reply — we only refuse when we are
-     * certain the caller has no session.
+     * verify the session here instead of trusting the client.
      */
     let authorised = false;
     try {
@@ -84,30 +80,40 @@ export async function POST(req: Request) {
         return jsonError("Sign in to use the chat.", 401);
       }
       authorised = true;
-
-      const limit = await fetchAuthQuery(api.plans.checkTokenLimit, {});
-      if (!limit.allowed) {
-        return jsonError(
-          limit.reason === "Not authenticated"
-            ? "Sign in to use the chat."
-            : "You have used all the tokens on your current plan. Upgrade to keep chatting.",
-          limit.reason === "Not authenticated" ? 401 : 402,
-        );
-      }
     } catch (err) {
       console.error("[/api/chat] auth check failed:", err);
       if (!authorised) {
-        // We could not verify the session — fail closed only when we are sure
-        // there is no session at all; otherwise let the request through.
+        return jsonError("Sign in to use the chat.", 401);
       }
     }
 
-    const provider = getAiProvider();
-    if (!provider.apiKey) {
+    const { provider, usingUserKey } = await resolveProviderForFeature("chat");
+    providerSource = provider?.source ?? "platform";
+
+    if (!provider) {
       return jsonError(
-        "Chat is not configured (missing AI provider key).",
-        500,
+        "Chat isn't available yet. Add your own API key in Settings, or try again later when platform AI is available.",
+        503,
       );
+    }
+
+    // Platform AI is metered against the plan. When the user brings their own
+    // key, they pay their provider — so we don't block on or consume platform
+    // tokens.
+    if (!usingUserKey) {
+      try {
+        const limit = await fetchAuthQuery(api.plans.checkTokenLimit, {});
+        if (!limit.allowed) {
+          return jsonError(
+            limit.reason === "Not authenticated"
+              ? "Sign in to use the chat."
+              : "You have used all the platform tokens on your current plan. Add your own API key in Settings to keep chatting, or upgrade your plan.",
+            limit.reason === "Not authenticated" ? 401 : 402,
+          );
+        }
+      } catch (err) {
+        console.error("[/api/chat] token limit check failed:", err);
+      }
     }
 
     // Convert UIMessages to simple { role, content } format
@@ -132,6 +138,7 @@ export async function POST(req: Request) {
         console.error("[/api/chat] streamText error:", error);
       },
       onFinish: async ({ text }) => {
+        if (usingUserKey) return;
         // Account for the tokens we just spent, server side, so the usage
         // cannot be bypassed by calling the endpoint directly.
         try {
@@ -148,10 +155,10 @@ export async function POST(req: Request) {
     return result.toUIMessageStreamResponse();
   } catch (err) {
     console.error("[/api/chat] fatal error:", err);
-    const described = describeProviderError(err);
-    return new Response(
-      JSON.stringify({ error: described.message }),
-      { status: described.status, headers: { "content-type": "application/json" } }
-    );
+    const described = describeProviderError(err, providerSource);
+    return new Response(JSON.stringify({ error: described.message }), {
+      status: described.status,
+      headers: { "content-type": "application/json" },
+    });
   }
 }

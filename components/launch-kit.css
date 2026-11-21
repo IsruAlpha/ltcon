@@ -24,6 +24,18 @@
   display: flex;
 }
 
+.launch-kit__catalog {
+  margin: 0 -1rem;
+}
+
+.launch-kit__catalog > section {
+  background: transparent;
+}
+
+.launch-kit__generator-wrap {
+  background: var(--background);
+}
+
 .launch-kit__title {
   font-size: 1.375rem;
   font-weight: 600;

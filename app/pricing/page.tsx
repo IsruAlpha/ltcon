@@ -19,7 +19,7 @@ export default async function PricingPage({
 
         {reason === "tokens" && (
           <p className="mx-auto max-w-3xl px-6 pt-6 text-center text-sm text-muted-foreground">
-            You&apos;ve used all the tokens on your current plan. Upgrade below to keep chatting with Land.
+            You&apos;ve used all the platform AI tokens on your current plan. Add your own API key in Settings to keep going for free, or upgrade below for more platform usage.
           </p>
         )}
 

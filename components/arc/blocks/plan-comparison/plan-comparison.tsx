@@ -33,21 +33,23 @@ type Feature = PlanComparisonFeature;
 
 /** Land's plans. Swap these (or pass `plans`) to rebrand the block. */
 const defaultPlans: PlanComparisonPlan[] = [
-  { id: "hobby", name: "Hobby", tagline: "For personal projects", price: { usd: 0, etb: 0 }, cta: "Get started" },
-  { id: "pro", name: "Pro", tagline: "For professional use", price: { usd: 9, etb: 1449 }, cta: "Upgrade" },
-  { id: "scale", name: "Scale", tagline: "For high-volume apps", price: { usd: 29, etb: 4669 }, cta: "Upgrade" },
+  { id: "hobby", name: "Hobby", tagline: "Free, with your own AI key", price: { usd: 0, etb: 0 }, cta: "Get started" },
+  { id: "pro", name: "Pro", tagline: "For builders who want more", price: { usd: 4, etb: 649 }, cta: "Upgrade" },
+  { id: "scale", name: "Scale", tagline: "For teams and power users", price: { usd: 9, etb: 1449 }, cta: "Upgrade" },
 ];
 
 const defaultFeatures: Feature[] = [
-  { label: "Chat tokens / month", values: { hobby: "100,000", pro: "1,000,000", scale: "5,000,000" } },
-  { label: "Saved ideas", values: { hobby: "10", pro: "15", scale: "Unlimited" } },
-  { label: "Project submissions / month", values: { hobby: "1", pro: "5", scale: "15" } },
-  { label: "Daily spins", values: { hobby: "3", pro: "7", scale: "Unlimited" } },
-  { label: "design.md documents / month", values: { hobby: "2", pro: "6", scale: "Unlimited" } },
-  { label: "New AI models first", values: { hobby: "Not included", pro: "Not included", scale: "Included" } },
-  { label: "Export saved ideas (CSV)", values: { hobby: "Not included", pro: "Not included", scale: "Included" } },
+  { label: "Design.md library (browse, preview & copy)", values: { hobby: "Included", pro: "Included", scale: "Included" }, shared: true },
+  { label: "Bring your own AI key (Chat & Launch Kit)", values: { hobby: "Included", pro: "Included", scale: "Included" }, shared: true },
+  { label: "Platform AI tokens / month", values: { hobby: "50,000", pro: "300,000", scale: "1,000,000" } },
+  { label: "Platform design.md generations / month", values: { hobby: "2", pro: "10", scale: "40" } },
+  { label: "Saved ideas", values: { hobby: "15", pro: "50", scale: "Unlimited" } },
+  { label: "Project submissions / month", values: { hobby: "2", pro: "10", scale: "30" } },
+  { label: "Daily spins", values: { hobby: "5", pro: "15", scale: "Unlimited" } },
+  { label: "Export saved ideas (CSV)", values: { hobby: "Not included", pro: "Included", scale: "Included" } },
+  { label: "Early access to new features", values: { hobby: "Not included", pro: "Not included", scale: "Included" } },
   { label: "Team seats", values: { hobby: "Not included", pro: "Not included", scale: "Up to 3" } },
-  { label: "Support", values: { hobby: "Community", pro: "Priority", scale: "Priority" }, shared: false },
+  { label: "Support", values: { hobby: "Community", pro: "Priority", scale: "Priority" } },
 ];
 
 function Value({ text }: { text: string }) {
@@ -116,11 +118,17 @@ export function PlanComparison({
     observer.observe(node);
     return () => observer.disconnect();
   }, []);
-  const visibleFeatures = differencesOnly ? features.filter((feature) => !feature.shared) : features;
+  const visibleFeatures = differencesOnly
+    ? features.filter((feature) => {
+        if (feature.shared) return false;
+        const vals = plans.map((p) => feature.values[p.id] ?? "—");
+        return new Set(vals).size > 1;
+      })
+    : features;
 
   return <section ref={rootRef} className={[styles.comparison, className].filter(Boolean).join(" ")} data-size={size} aria-labelledby={`${id}-title`}>
     <div className={styles.intro}>
-      <div><h2 id={`${id}-title`}>Pick the plan that fits</h2><p>Only the details that change between plans. Switch currency to see what you would pay.</p></div>
+      <div><h2 id={`${id}-title`}>Pick the plan that fits</h2><p>Browse the design.md library and use your own AI key on any plan. Paid plans add more platform AI, limits, and support — switch currency to see what you would pay.</p></div>
       <div className={styles.billing}>
         <SegmentedControl
           label="Currency"

@@ -4,14 +4,14 @@ import type { LanguageModel } from "ai";
 /**
  * The AI provider used by the chat and by the Launch Kit.
  *
- * Everything is env-overridable so a dead key can be swapped without a code
- * change:
+ * Resolution order (per request):
+ *   1. The signed-in user's BYOK config, when they chose to use it for the
+ *      feature making the request.
+ *   2. The platform env config: AI_BASE_URL / AI_API_KEY / AI_MODEL, falling
+ *      back to the older CLEANAPIS_* variables.
  *
- *   AI_BASE_URL  — OpenAI-compatible base URL (defaults to CleanAPIS)
- *   AI_API_KEY   — the key for that provider
- *   AI_MODEL     — the model id
- *
- * The older `CLEANAPIS_*` variables are still honoured as a fallback.
+ * Everything is env-overridable so a dead platform key can be swapped without
+ * a code change.
  */
 
 export type AiProvider = {
@@ -19,6 +19,8 @@ export type AiProvider = {
   baseURL: string;
   apiKey: string;
   model: string;
+  /** "user" when the request runs on the caller's own key. */
+  source: "user" | "platform";
 };
 
 export class AiProviderError extends Error {
@@ -31,7 +33,17 @@ export class AiProviderError extends Error {
   }
 }
 
-export function getAiProvider(): AiProvider {
+export type AiFeature = "chat" | "launch-kit";
+
+export type UserAiConfig = {
+  baseURL: string;
+  apiKey: string;
+  model: string;
+  useForChat: boolean;
+  useForLaunchKit: boolean;
+} | null;
+
+export function getPlatformAiProvider(): AiProvider | null {
   const baseURL =
     process.env.AI_BASE_URL?.trim() || "https://cleanapis.com/v1";
   const apiKey =
@@ -41,12 +53,51 @@ export function getAiProvider(): AiProvider {
     process.env.CLEANAPIS_MODEL?.trim() ||
     "gemini-3.7-flash";
 
-  return { name: "ai", baseURL, apiKey, model };
+  if (!apiKey) return null;
+  return { name: "ai", baseURL, apiKey, model, source: "platform" };
 }
 
-/** True when the provider has everything it needs to serve a request. */
+export function getAiProvider(): AiProvider {
+  const platform = getPlatformAiProvider();
+  if (platform) return platform;
+  // Return a placeholder so callers can inspect configuration state; model
+  // construction will throw a clear error when the key is missing.
+  return {
+    name: "ai",
+    baseURL: process.env.AI_BASE_URL?.trim() || "https://cleanapis.com/v1",
+    apiKey: "",
+    model:
+      process.env.AI_MODEL?.trim() ||
+      process.env.CLEANAPIS_MODEL?.trim() ||
+      "gemini-3.7-flash",
+    source: "platform",
+  };
+}
+
+/** Resolve which provider to use for a feature, honoring the user's choice. */
+export function resolveAiProvider(
+  feature: AiFeature,
+  userConfig: UserAiConfig,
+): AiProvider | null {
+  if (userConfig) {
+    const wants =
+      feature === "chat" ? userConfig.useForChat : userConfig.useForLaunchKit;
+    if (wants && userConfig.apiKey) {
+      return {
+        name: "ai",
+        baseURL: userConfig.baseURL || "https://api.openai.com/v1",
+        apiKey: userConfig.apiKey,
+        model: userConfig.model || "gpt-4o-mini",
+        source: "user",
+      };
+    }
+  }
+  return getPlatformAiProvider();
+}
+
+/** True when the platform provider has everything it needs to serve a request. */
 export function isAiConfigured(): boolean {
-  return getAiProvider().apiKey.length > 0;
+  return getPlatformAiProvider() !== null;
 }
 
 /**
@@ -74,11 +125,13 @@ export function getAiModel(provider = getAiProvider()): LanguageModel {
 /**
  * Turns a provider failure into a message a user can act on.
  *
- * A revoked key or an exhausted balance is an operational problem, not
- * something the user did — it must not read like "you used too many
- * tokens", and it must not leak the provider's raw error text.
+ * When the request ran on the caller's own key, the message must point at
+ * their key/settings — not at "our" platform.
  */
-export function describeProviderError(error: unknown): {
+export function describeProviderError(
+  error: unknown,
+  source: AiProvider["source"] = "platform",
+): {
   message: string;
   status: number;
 } {
@@ -89,35 +142,45 @@ export function describeProviderError(error: unknown): {
       ? (error as { statusCode?: number }).statusCode!
       : undefined;
 
+  const yours = source === "user";
+
   if (/insufficient_quota|insufficient_funds|billing/i.test(raw)) {
     return {
-      message:
-        "The AI provider's account has run out of credit, so requests are being rejected. Please try again shortly.",
+      message: yours
+        ? "Your AI provider account is out of credit or billing needs attention. Check your provider account or update your key in Settings."
+        : "The AI provider's account has run out of credit, so requests are being rejected. Please try again shortly.",
       status: 503,
     };
   }
 
   if (
     statusCode === 401 ||
-    /invalid_api_key|invalid or revoked|api key expired|unauthorized/i.test(raw)
+    statusCode === 403 ||
+    /invalid_api_key|invalid or revoked|api key expired|unauthorized|forbidden/i.test(
+      raw,
+    )
   ) {
     return {
-      message:
-        "The AI provider rejected our credentials. This is a temporary outage — please try again shortly.",
+      message: yours
+        ? "Your API key was rejected by the provider. Check the key, base URL, and model in Settings."
+        : "The AI provider rejected our credentials. This is a temporary outage — please try again shortly.",
       status: 503,
     };
   }
 
   if (statusCode === 429 || /rate limit|too many requests/i.test(raw)) {
     return {
-      message:
-        "The AI provider is rate limiting us right now. Please try again in a moment.",
+      message: yours
+        ? "Your AI provider is rate limiting requests. Wait a moment and try again, or switch models/keys in Settings."
+        : "The AI provider is rate limiting us right now. Please try again in a moment.",
       status: 503,
     };
   }
 
   return {
-    message: "The AI provider could not complete the request. Please try again.",
+    message: yours
+      ? "Your AI provider couldn't complete the request. Check your key and model in Settings, then try again."
+      : "The AI provider could not complete the request. Please try again.",
     status: 502,
   };
 }

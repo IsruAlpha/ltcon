@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
+import { ByokSettings } from "@/components/byok-settings";
 
 function UserIcon({ className }: { className?: string }) {
   return (
@@ -136,6 +137,8 @@ export default function SettingsPage() {
           </div>
         </div>
       </section>
+
+      <ByokSettings />
 
       {/* Plan Section */}
       <section className="rounded-lg border">

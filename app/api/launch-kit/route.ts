@@ -4,7 +4,8 @@ import path from "node:path";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { fetchAuthMutation, fetchAuthQuery, getToken } from "@/lib/auth-server";
-import { describeProviderError, getAiModel, getAiProvider } from "@/lib/ai";
+import { describeProviderError, getAiModel } from "@/lib/ai";
+import { resolveProviderForFeature } from "@/lib/user-ai";
 import { getDesignStyle, isDesignStyleId, DESIGN_STYLES } from "@/lib/design-styles";
 import {
   buildDesignPrompt,
@@ -64,16 +65,18 @@ type RequestBody = {
 
 export async function POST(req: Request) {
   let kitId: Id<"launch_kits"> | null = null;
+  let tokens = 0;
+  let providerSource: "user" | "platform" = "platform";
+  let usingUserKey = false;
 
   try {
-    if (!getAiProvider().apiKey) {
-      return jsonError(
-        "The Launch Kit is not configured (missing AI provider key).",
-        500,
-      );
+    let body: RequestBody;
+    try {
+      body = (await req.json()) as RequestBody;
+    } catch {
+      return jsonError("Invalid request.", 400);
     }
 
-    const body = (await req.json()) as RequestBody;
     const product = (body.product ?? "").trim();
     const audience = (body.audience ?? "").trim();
 
@@ -94,44 +97,67 @@ export async function POST(req: Request) {
       return jsonError("Sign in to use the Launch Kit.", 401);
     }
 
-    const limit = await fetchAuthQuery(api.plans.checkTokenLimit, {});
-    if (!limit.allowed) {
+    const resolved = await resolveProviderForFeature("launch-kit");
+    const provider = resolved.provider;
+    usingUserKey = resolved.usingUserKey;
+    providerSource = provider?.source ?? "platform";
+
+    if (!provider) {
       return jsonError(
-        limit.reason === "Not authenticated"
-          ? "Sign in to use the Launch Kit."
-          : "You have used all the tokens on your current plan. Upgrade to keep going.",
-        limit.reason === "Not authenticated" ? 401 : 402,
+        "Launch Kit generation isn't available yet. Add your own API key in Settings (and choose to use it for Launch Kit), or try again later when platform AI is available.",
+        503,
       );
     }
 
+    // Platform AI is metered. When the user brings their own key, they pay
+    // their provider — so platform token limits and document allowances don't
+    // apply.
+    if (!usingUserKey) {
+      const limit = await fetchAuthQuery(api.plans.checkTokenLimit, {});
+      if (!limit.allowed) {
+        return jsonError(
+          limit.reason === "Not authenticated"
+            ? "Sign in to use the Launch Kit."
+            : "You have used all the platform tokens on your current plan. Add your own API key in Settings to keep generating, or upgrade your plan.",
+          limit.reason === "Not authenticated" ? 401 : 402,
+        );
+      }
+    }
+
     /**
-     * Reserve a generation slot before the model runs. The plan limit is
-     * enforced inside the Convex mutation, so the allowance cannot be
-     * bypassed by calling this endpoint directly.
+     * Reserve a generation slot before the model runs. Platform generations are
+     * enforced against the plan allowance; BYOK generations run on the caller's
+     * own key and don't consume the platform allowance.
      */
-    let begun: { kitId: Id<"launch_kits"> };
     try {
-      begun = await fetchAuthMutation(api.launchKit.beginGeneration, {
-        product,
-        audience,
-        idea,
-      });
+      if (usingUserKey) {
+        const begun = await fetchAuthMutation(api.launchKit.beginGenerationByok, {
+          product,
+          audience,
+          idea,
+        });
+        kitId = begun.kitId;
+      } else {
+        const begun = await fetchAuthMutation(api.launchKit.beginGeneration, {
+          product,
+          audience,
+          idea,
+        });
+        kitId = begun.kitId;
+      }
     } catch (err) {
-      // The mutation rejects when the plan's document allowance is spent —
-      // that is a plan limit, not a provider failure.
       const message =
         err instanceof Error ? err.message : "Couldn't start the generation.";
       if (/design document|not authenticated/i.test(message)) {
-        return jsonError(message, /not authenticated/i.test(message) ? 401 : 402);
+        return jsonError(
+          message,
+          /not authenticated/i.test(message) ? 401 : 402,
+        );
       }
       throw err;
     }
-    kitId = begun.kitId;
 
-    const provider = getAiProvider();
     const model = getAiModel(provider);
-
-    let tokens = 0;
 
     // 1. Choose the style that best fits the idea.
     let style = isDesignStyleId(body.style) ? body.style : null;
@@ -166,7 +192,10 @@ export async function POST(req: Request) {
 
     const chosen = getDesignStyle(style);
     if (!chosen) {
-      await fetchAuthMutation(api.launchKit.cancelGeneration, { kitId });
+      await fetchAuthMutation(
+        usingUserKey ? api.launchKit.cancelByokGeneration : api.launchKit.cancelGeneration,
+        { kitId },
+      );
       kitId = null;
       return jsonError("Unknown design style.", 400);
     }
@@ -197,6 +226,7 @@ export async function POST(req: Request) {
       title,
       content,
       tokens,
+      chargeTokens: !usingUserKey,
     });
     kitId = null;
 
@@ -218,7 +248,10 @@ export async function POST(req: Request) {
     // user one of their plan's documents.
     if (kitId) {
       try {
-        await fetchAuthMutation(api.launchKit.cancelGeneration, { kitId });
+        await fetchAuthMutation(
+          usingUserKey ? api.launchKit.cancelByokGeneration : api.launchKit.cancelGeneration,
+          { kitId },
+        );
       } catch (cancelErr) {
         console.error("[/api/launch-kit] failed to release slot:", cancelErr);
       }
@@ -227,7 +260,12 @@ export async function POST(req: Request) {
     const message =
       err instanceof Error ? err.message : "Couldn't generate the document.";
     console.error("[/api/launch-kit]", err);
-    const described = describeProviderError(err);
-    return jsonError(described.status === 502 ? message : described.message, described.status);
+    const described = describeProviderError(err, providerSource);
+    return jsonError(
+      described.status === 502 && !/missing|not configured|Sign in|allowance|tokens/i.test(message)
+        ? message
+        : described.message,
+      described.status,
+    );
   }
 }

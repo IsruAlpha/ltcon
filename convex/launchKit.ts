@@ -106,7 +106,7 @@ export const listKits = query({
 });
 
 /**
- * Reserves one generation slot.
+ * Reserves one generation slot against the platform plan.
  *
  * The slot is claimed before the model runs so a burst of requests cannot
  * slip past the plan limit — the limit is enforced here, not in the route.
@@ -162,10 +162,35 @@ export const beginGeneration = mutation({
 });
 
 /**
- * Stores the finished document and charges the tokens it cost.
+ * Creates a pending kit without consuming the platform allowance. Used when the
+ * generation runs on the caller's own (BYOK) API key.
+ */
+export const beginGenerationByok = mutation({
+  args: {
+    product: v.string(),
+    audience: v.string(),
+    idea: v.optional(v.string()),
+  },
+  handler: async (ctx, { product, audience, idea }) => {
+    const userId = await requireUserId(ctx);
+    const kitId = await ctx.db.insert("launch_kits", {
+      userId,
+      idea: idea?.trim() || `Build a ${product} for ${audience}`,
+      product,
+      audience,
+      style: "",
+      status: "pending",
+      createdAt: Date.now(),
+    });
+    return { kitId };
+  },
+});
+
+/**
+ * Stores the finished document and optionally charges the platform token pool.
  *
- * Tokens come out of the same pool as the chat, so a design generation
- * eats into the monthly allowance exactly like a conversation does.
+ * Platform generations charge tokens (same pool as chat). BYOK generations
+ * run on the caller's own key, so they don't consume platform tokens.
  */
 export const completeGeneration = mutation({
   args: {
@@ -175,6 +200,7 @@ export const completeGeneration = mutation({
     title: v.optional(v.string()),
     content: v.string(),
     tokens: v.number(),
+    chargeTokens: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     const userId = await requireUserId(ctx);
@@ -189,6 +215,10 @@ export const completeGeneration = mutation({
       status: "ready",
       tokensUsed: args.tokens,
     });
+
+    if (args.chargeTokens === false) {
+      return { ok: true };
+    }
 
     // Charge the token pool the same way the chat does.
     const existing = await ctx.db
@@ -219,7 +249,7 @@ export const completeGeneration = mutation({
   },
 });
 
-/** Releases a reserved slot when generation failed. */
+/** Releases a reserved slot when a platform generation failed. */
 export const cancelGeneration = mutation({
   args: { kitId: v.id("launch_kits") },
   handler: async (ctx, { kitId }) => {
@@ -238,6 +268,19 @@ export const cancelGeneration = mutation({
     }
     await ctx.db.delete(kitId);
 
+    return { ok: true };
+  },
+});
+
+/** Removes a pending kit that was created for a BYOK generation. */
+export const cancelByokGeneration = mutation({
+  args: { kitId: v.id("launch_kits") },
+  handler: async (ctx, { kitId }) => {
+    const userId = await requireUserId(ctx);
+    const kit = await ctx.db.get(kitId);
+    if (!kit || kit.userId !== userId) throw new Error("Not found");
+    if (kit.status === "ready") return { ok: false };
+    await ctx.db.delete(kitId);
     return { ok: true };
   },
 });

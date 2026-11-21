@@ -8,9 +8,9 @@ import {
 import { v } from "convex/values";
 
 export const PLAN_LIMITS: Record<string, number> = {
-  hobby: 100_000,
-  pro: 1_000_000,
-  scale: 5_000_000,
+  hobby: 50_000,
+  pro: 300_000,
+  scale: 1_000_000,
 };
 
 /** Non-token limits per plan. Keep in sync with lib/plans.ts. */
@@ -29,9 +29,9 @@ export const PLAN_LIMITS_FULL: Record<
   }
 > = {
   hobby: {
-    savedIdeas: 10,
-    submissionsPerMonth: 1,
-    spinsPerDay: 3,
+    savedIdeas: 15,
+    submissionsPerMonth: 2,
+    spinsPerDay: 5,
     designGenerations: 2,
     earlyModelAccess: false,
     csvExport: false,
@@ -39,20 +39,20 @@ export const PLAN_LIMITS_FULL: Record<
     prioritySupport: false,
   },
   pro: {
-    savedIdeas: 15,
-    submissionsPerMonth: 5,
-    spinsPerDay: 7,
-    designGenerations: 6,
+    savedIdeas: 50,
+    submissionsPerMonth: 10,
+    spinsPerDay: 15,
+    designGenerations: 10,
     earlyModelAccess: false,
-    csvExport: false,
+    csvExport: true,
     teamSeats: 0,
     prioritySupport: true,
   },
   scale: {
     savedIdeas: Number.POSITIVE_INFINITY,
-    submissionsPerMonth: 15,
+    submissionsPerMonth: 30,
     spinsPerDay: Number.POSITIVE_INFINITY,
-    designGenerations: Number.POSITIVE_INFINITY,
+    designGenerations: 40,
     earlyModelAccess: true,
     csvExport: true,
     teamSeats: 3,
