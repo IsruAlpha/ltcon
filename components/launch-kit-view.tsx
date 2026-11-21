@@ -162,23 +162,6 @@ export function LaunchKitView({
 
   return (
     <div className="launch-kit">
-      <header className="launch-kit__header">
-        <div>
-          <h1 className="launch-kit__title">Launch Kit</h1>
-          <p className="launch-kit__subtitle">
-            Browse ready-to-use <code>design.md</code> systems from standout sites, preview them live, or generate a custom one for your idea.
-          </p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href="/dashboard/spin" className="launch-kit__spin-link">
-            Spin a new idea
-          </Link>
-          <Link href="/dashboard/settings" className="text-sm text-muted-foreground hover:text-foreground underline-offset-4 hover:underline">
-            AI key settings
-          </Link>
-        </div>
-      </header>
-
       <section className="launch-kit__catalog">
         <DesignCatalogGrid />
       </section>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
 import { AppBreadcrumbs } from "@/components/app-breadcrumbs";
@@ -17,6 +18,9 @@ export function AppHeader() {
 		if (item.path === "/dashboard") return pathname === "/dashboard";
 		return pathname.startsWith(item.path);
 	});
+	// The Launch Kit carries its page title here instead of inside the page, so
+	// there is only ever one heading at the top of the screen.
+	const isLaunchKit = pathname === "/dashboard/launch-kit";
 
 	return (
 		<header
@@ -24,15 +28,37 @@ export function AppHeader() {
 				"flex items-center justify-between gap-2 px-4 md:px-2"
 			)}
 		>
-			<div className="flex items-center gap-3">
+			<div className="flex min-w-0 items-center gap-3">
 				<CustomSidebarTrigger />
 				<Separator
 					className="mr-2 h-4 data-[orientation=vertical]:self-center"
 					orientation="vertical"
 				/>
-				<AppBreadcrumbs page={activeItem} />
+				{isLaunchKit ? (
+					<div className="min-w-0">
+						<h1 className="text-xl font-semibold tracking-tight">Launch Kit</h1>
+						<p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">
+							Browse ready-to-use{" "}
+							<code className="rounded border px-1 py-0.5 font-mono text-[0.7rem]">
+								design.md
+							</code>{" "}
+							systems from standout sites, preview them live, or generate a
+							custom one for your idea.
+						</p>
+					</div>
+				) : (
+					<AppBreadcrumbs page={activeItem} />
+				)}
 			</div>
-			<div className="flex items-center gap-3">
+			<div className="flex shrink-0 items-center gap-3">
+				{isLaunchKit && (
+					<Link
+						href="/dashboard/settings"
+						className="hidden text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline sm:inline"
+					>
+						AI key settings
+					</Link>
+				)}
 				{pathname.includes("chat") && <RecentChatsSheet />}
 				<NotificationsSheet />
 				<Separator

@@ -7,15 +7,20 @@ import { designCatalog } from "@/lib/design-catalog";
 import { sitePreviewSrc } from "@/lib/site-url";
 
 function toPost(item: (typeof designCatalog)[number]): BlogPost {
+  // Approximate reading time so cards don't all claim the same length.
+  const readTime = Math.max(
+    3,
+    Math.round(item.designMd.trim().split(/\s+/).length / 200),
+  );
   return {
     id: item.id,
     title: item.name,
     excerpt: item.description,
     category: item.category,
     date: item.date,
-    readTime: 5,
+    readTime,
     author: {
-      name: item.source === "refero" ? "Refero-inspired" : "Land",
+      name: "Land",
     },
     image: {
       src: sitePreviewSrc(item.siteUrl),
@@ -24,7 +29,9 @@ function toPost(item: (typeof designCatalog)[number]): BlogPost {
     featured: item.featured,
     siteUrl: item.siteUrl,
     designMd: item.designMd,
-    sourceLabel: item.source === "refero" ? "Refero-inspired" : "Land pick",
+    // Land-curated entries fall back to the reading time; Refero-inspired
+    // entries credit the source instead of repeating the author name.
+    sourceLabel: item.source === "refero" ? "Refero-inspired" : undefined,
   };
 }
 

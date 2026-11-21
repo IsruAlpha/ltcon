@@ -16,14 +16,6 @@
   padding-top: 1rem;
 }
 
-.launch-kit__header {
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  display: flex;
-}
-
 .launch-kit__catalog {
   margin: 0 -1rem;
 }
@@ -34,43 +26,6 @@
 
 .launch-kit__generator-wrap {
   background: var(--background);
-}
-
-.launch-kit__title {
-  font-size: 1.375rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  margin: 0;
-}
-
-.launch-kit__subtitle {
-  color: var(--muted-foreground);
-  font-size: 0.875rem;
-  margin: 0.35rem 0 0;
-}
-
-.launch-kit__subtitle code {
-  border: 1px solid var(--lk-border);
-  border-radius: 4px;
-  padding: 0.05em 0.35em;
-  font-size: 0.8125em;
-  font-family: var(--font-mono), ui-monospace, "SF Mono", "JetBrains Mono",
-    Menlo, monospace;
-}
-
-.launch-kit__spin-link {
-  color: var(--muted-foreground);
-  border-bottom: 1px solid var(--lk-border);
-  font-size: 0.8125rem;
-  text-decoration: none;
-  white-space: nowrap;
-  transition: color 0.15s ease;
-}
-
-.launch-kit__spin-link:hover {
-  color: var(--foreground);
-  border-color: var(--foreground);
 }
 
 .launch-kit__idea {

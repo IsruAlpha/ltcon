@@ -8,6 +8,71 @@ import type { ChangelogEntry } from "@/components/arc/blocks/changelog-feed/chan
  * The sidebar "latest change" card and the changelog page both read from here.
  */
 export const changelogEntries: ChangelogEntry[] = [
+	// ── November 2026 ──────────────────────────────────────────
+	{
+		id: "byok",
+		month: "2026-11",
+		date: "Nov 21",
+		iso: "2026-11-21",
+		version: "0.17.0",
+		kind: "new",
+		title: "Use your own AI key",
+		summary: "Bring an OpenAI-compatible key and choose exactly where Land uses it.",
+		details: [
+			"Settings → AI accepts any OpenAI-compatible base URL and model.",
+			"Tick AI Chat, Launch Kit generation, or both — your key is only used where you choose.",
+			"Your key is encrypted at rest and never shown back to you.",
+			"Requests on your key don't use platform tokens or design-document allowances.",
+		],
+	},
+	{
+		id: "design-library",
+		month: "2026-11",
+		date: "Nov 21",
+		iso: "2026-11-21",
+		version: "0.17.0",
+		kind: "new",
+		title: "The design.md library",
+		summary: "Browse 19 ready-to-use design systems, preview the real sites, and take the file.",
+		details: [
+			"Vercel, Cursor, Linear, Supabase and Resend are joined by Refero-inspired looks such as Stripe, Notion, Raycast, GitHub, Figma and Apple.",
+			"Filter by category, open a card to see the live site, then copy or download its design.md.",
+			"Custom generation for your own idea is still one click away on the same page.",
+		],
+	},
+	{
+		id: "fairer-plans",
+		month: "2026-11",
+		date: "Nov 21",
+		iso: "2026-11-21",
+		version: "0.17.0",
+		kind: "improved",
+		title: "Fairer plans, clearer differences",
+		summary: "Pro is now $4 (649 Birr) and Scale $9 (1,449 Birr), built around bring-your-own-key.",
+		details: [
+			"Every plan includes the design.md library and BYOK for Chat and Launch Kit.",
+			"Hobby: 2 platform documents, 50k platform tokens, 5 spins a day.",
+			"Pro: 10 platform documents, 300k platform tokens, CSV export and priority support.",
+			"Scale: 40 platform documents, 1M platform tokens, unlimited saves and spins, 3 team seats.",
+			"\"Show differences\" now hides shared features and lists only the rows that change between plans.",
+		],
+	},
+	{
+		id: "launch-kit-cleanup",
+		month: "2026-11",
+		date: "Nov 21",
+		iso: "2026-11-21",
+		version: "0.17.0",
+		kind: "fixed",
+		title: "One Launch Kit title, cleaner pager",
+		summary: "The Launch Kit heading moved into the top bar, and the catalog pager lost its divider.",
+		details: [
+			"The page title and description now sit beside the sidebar toggle — no duplicate heading.",
+			"Removed the \"Spin a new idea\" link; AI key settings stays one click away.",
+			"The Previous/Next bar no longer has a thin line above it.",
+			"Catalog cards now show a single, clean source credit instead of repeating it.",
+		],
+	},
 	// ── October 2026 (week 2, update 2) ───────────────
 	{
 		id: "notifications",
