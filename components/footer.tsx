@@ -17,18 +17,15 @@ const footerLinks: FooterSection[] = [
 	{
 		label: "Product",
 		links: [
-			{ title: "Features", href: "#features" },
-			{ title: "Sources", href: "#integrations" },
-			{ title: "Search", href: "#creative-tools" },
-			{ title: "Pricing", href: "#" },
+			{ title: "Features", href: "/#features" },
+			{ title: "Search", href: "/#creative-tools" },
+			{ title: "Pricing", href: "/pricing" },
 		],
 	},
 	{
 		label: "Company",
 		links: [
-			{ title: "About", href: "#" },
-			{ title: "Blog", href: "#" },
-			{ title: "Careers", href: "#" },
+			{ title: "About", href: "/docs#about" },
 			{ title: "Contact", href: "/contact" },
 		],
 	},
@@ -36,7 +33,6 @@ const footerLinks: FooterSection[] = [
 		label: "Resources",
 		links: [
 			{ title: "Documentation", href: "/docs#how-it-works" },
-			{ title: "Help Center", href: "#" },
 			{ title: "Privacy", href: "/docs#privacy" },
 			{ title: "Terms", href: "/docs#terms" },
 		],
@@ -44,9 +40,9 @@ const footerLinks: FooterSection[] = [
 	{
 		label: "Connect",
 		links: [
-			{ title: "GitHub", href: "#" },
-			{ title: "Twitter", href: "#" },
-			{ title: "Discord", href: "#" },
+			{ title: "Linkroot", href: "https://linkroot.space/isruwill" },
+			{ title: "Twitter", href: "https://x.com/IFirew91900" },
+			{ title: "Telegram", href: "https://t.me/day_dreamers1" },
 		],
 	},
 ];
@@ -80,16 +76,22 @@ export function Footer() {
 							<div className="mb-10 md:mb-0">
 								<h3 className="text-xs">{section.label}</h3>
 								<ul className="mt-4 space-y-2 text-muted-foreground text-sm">
-									{section.links.map((link) => (
+									{section.links.map((link) => {
+										const external = link.href.startsWith("http");
+										return (
 										<li key={link.title}>
 										<a
 											className="inline-flex items-center duration-250 hover:text-foreground"
 											href={link.href}
+											{...(external
+												? { target: "_blank", rel: "noopener noreferrer" }
+												: {})}
 										>
 											{link.title}
 										</a>
 										</li>
-									))}
+										);
+									})}
 								</ul>
 							</div>
 						</AnimatedContainer>

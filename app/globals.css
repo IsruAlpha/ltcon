@@ -2337,12 +2337,12 @@ html.light .feature-03__eyebrow {
   background: 0 0;
 }
 #features h2 {
-  color: #f5f5f5;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  letter-spacing: -0.03em;
-  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  color: #f0f0f0;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.06em;
+  font-size: clamp(2rem, 4.2vw, 3.4rem);
   font-weight: 400;
-  line-height: 1.15;
+  line-height: 1.05;
 }
 #features .text-muted-foreground {
   color: #888;
@@ -5287,10 +5287,11 @@ html.light .site-header__theme:hover {
 
   .content-mobile__title {
     margin: 0 0 0.875rem;
-    font-size: clamp(1.75rem, 7vw, 2.25rem);
-    font-weight: 600;
-    line-height: 1.12;
-    letter-spacing: -0.035em;
+    color: inherit;
+    font-size: clamp(1.6rem, 7vw, 2.4rem);
+    font-weight: 400;
+    line-height: 1.05;
+    letter-spacing: -0.06em;
     text-wrap: balance;
   }
 

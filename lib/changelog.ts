@@ -8,6 +8,37 @@ import type { ChangelogEntry } from "@/components/arc/blocks/changelog-feed/chan
  * The sidebar "latest change" card and the changelog page both read from here.
  */
 export const changelogEntries: ChangelogEntry[] = [
+	// ── November 2026 (update 2) ───────────────────────────────
+	{
+		id: "landing-headline",
+		month: "2026-11",
+		date: "Nov 22",
+		iso: "2026-11-22",
+		version: "0.17.1",
+		kind: "improved",
+		title: "A sharper landing headline",
+		summary: "The home page introduces Land in the same type and voice as the rest of the page.",
+		details: [
+			"\"Land on your next project by chatting with AI\" replaces the old intro line.",
+			"The headline now uses the same Geist type, weight, spacing and colour as the \"Why Land\" section.",
+			"Mobile gets the same styling, scaled for small screens.",
+		],
+	},
+	{
+		id: "footer-real-links",
+		month: "2026-11",
+		date: "Nov 22",
+		iso: "2026-11-22",
+		version: "0.17.1",
+		kind: "fixed",
+		title: "Footer links that actually go somewhere",
+		summary: "Placeholder links are gone, and the Connect column points at our real profiles.",
+		details: [
+			"About now opens the About section in the docs; Features, Search and Pricing go to real pages.",
+			"Connect now links to Linkroot, X/Twitter and Telegram.",
+			"Removed Sources, Blog, Careers and Help Center because they had nowhere real to go.",
+		],
+	},
 	// ── November 2026 ──────────────────────────────────────────
 	{
 		id: "byok",

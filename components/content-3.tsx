@@ -46,7 +46,7 @@ export default function ContentSection() {
             <section id="features" className="surface-dark overflow-hidden pt-10 pb-16 md:pb-20">
                 <div className="mx-auto max-w-7xl space-y-8 px-6 md:space-y-16">
                     <div className="max-w-2xl max-lg:pr-6">
-                        <h2 className="text-balance text-4xl font-medium tracking-tight md:text-5xl lg:text-6xl">Your next project idea, found for you.</h2>
+                        <h2 className="text-balance text-4xl font-medium tracking-tight md:text-5xl lg:text-6xl">Land on your next project by chatting with AI</h2>
                     </div>
                     <div className="grid items-center gap-6 lg:grid-cols-3 lg:gap-20">
                         <div className="relative lg:col-span-2">
@@ -91,7 +91,7 @@ export default function ContentSection() {
             <section className="content-mobile" id="features-mobile">
                 <div className="content-mobile__container">
                     <div className="content-mobile__header">
-                        <h2 className="content-mobile__title">Your next project idea, found for you.</h2>
+                        <h2 className="content-mobile__title">Land on your next project by chatting with AI</h2>
                         <p className="content-mobile__subtitle">Land discovers the best project ideas from across the web, matches them to your skills, and helps you go from discovery to shipped product — all in one place.</p>
                     </div>
 
