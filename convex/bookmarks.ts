@@ -3,6 +3,13 @@ import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/s
 import { authComponent } from "./auth";
 import { getPlanLimits } from "./plans";
 
+function randomShareId(): string {
+  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  let id = "";
+  for (let i = 0; i < 12; i += 1) id += chars[Math.floor(Math.random() * chars.length)];
+  return id;
+}
+
 type AuthUser = { _id?: unknown; id?: unknown; userId?: unknown } | null;
 
 async function getUserId(ctx: QueryCtx | MutationCtx): Promise<string | null> {
@@ -112,5 +119,80 @@ export const toggleBookmark = mutation({
       createdAt: Date.now(),
     });
     return true;
+  },
+});
+
+export const getOrCreateSavedShare = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const userId = await requireUserId(ctx);
+    const existing = await ctx.db
+      .query("saved_shares")
+      .withIndex("by_user", (q) => q.eq("userId", userId))
+      .first();
+
+    const user = (await authComponent.getAuthUser(ctx)) as
+      | { name?: unknown; email?: unknown }
+      | null;
+    const ownerName =
+      (typeof user?.name === "string" && user.name.trim()) ||
+      (typeof user?.email === "string" && user.email.split("@")[0]) ||
+      "Someone";
+
+    if (existing) {
+      await ctx.db.patch(existing._id, { ownerName, updatedAt: Date.now() });
+      return { shareId: existing.shareId };
+    }
+
+    let shareId = randomShareId();
+    for (let i = 0; i < 5; i += 1) {
+      const collision = await ctx.db
+        .query("saved_shares")
+        .withIndex("by_shareId", (q) => q.eq("shareId", shareId))
+        .first();
+      if (!collision) break;
+      shareId = randomShareId();
+    }
+
+    const now = Date.now();
+    await ctx.db.insert("saved_shares", {
+      userId,
+      shareId,
+      ownerName,
+      createdAt: now,
+      updatedAt: now,
+    });
+
+    return { shareId };
+  },
+});
+
+export const getSavedShare = query({
+  args: { shareId: v.string() },
+  handler: async (ctx, { shareId }) => {
+    const share = await ctx.db
+      .query("saved_shares")
+      .withIndex("by_shareId", (q) => q.eq("shareId", shareId))
+      .first();
+    if (!share) return null;
+
+    const bookmarks = await ctx.db
+      .query("bookmarks")
+      .withIndex("by_user", (q) => q.eq("userId", share.userId))
+      .order("desc")
+      .take(24);
+
+    return {
+      shareId: share.shareId,
+      ownerName: share.ownerName,
+      updatedAt: share.updatedAt,
+      items: bookmarks.map((bm) => ({
+        title: bm.title,
+        url: bm.url,
+        description: bm.description ?? null,
+        image: bm.image ?? null,
+        favicon: bm.favicon ?? null,
+      })),
+    };
   },
 });

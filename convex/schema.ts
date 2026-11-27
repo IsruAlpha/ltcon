@@ -27,6 +27,15 @@ export default defineSchema({
   })
     .index("by_user", ["userId"])
     .index("by_user_url", ["userId", "url"]),
+  saved_shares: defineTable({
+    userId: v.string(),
+    shareId: v.string(),
+    ownerName: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_shareId", ["shareId"]),
   submissions: defineTable({
     userId: v.string(),
     userName: v.string(),
@@ -86,7 +95,7 @@ export default defineSchema({
     errors: v.optional(v.array(v.string())),
     sites: v.optional(v.array(v.string())),
     error: v.optional(v.string()),
-    /** Which scraper produced the run: "webclaw" | "fallback" | "mixed". */
+    /** Which scraper produced the run: "firecrawl" | "fallback" | "mixed". */
     mode: v.optional(v.string()),
     /** True when the run hit its time budget before finishing the queue. */
     partial: v.optional(v.boolean()),
@@ -108,7 +117,7 @@ export default defineSchema({
     /** "ok" | "subscription_inactive" | "credits_exhausted" | ... */
     providerStatus: v.string(),
     providerMessage: v.optional(v.string()),
-    /** "webclaw" | "fallback" | "mixed" */
+    /** "firecrawl" | "fallback" | "mixed" */
     mode: v.optional(v.string()),
   }).index("by_key", ["key"]),
   user_plans: defineTable({

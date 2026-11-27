@@ -3,7 +3,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { BookmarkIcon, ExternalLinkIcon, SearchIcon } from "lucide-react";
+import { BookmarkIcon, CheckIcon, ExternalLinkIcon, SearchIcon } from "lucide-react";
+import { useCopyFeedback } from "@/components/arc/lib/use-copy-feedback";
+import { absoluteProjectShareUrl } from "@/lib/project-share";
 
 interface Site {
   title: string | null;
@@ -261,6 +263,31 @@ export function ProjectsGrid({ sites }: { sites: Site[] }) {
   // showing a grid that stopped growing weeks ago.
   const crawlerHealth = useQuery(api.crawlerQueries.crawlerHealth);
   const toggleBookmark = useMutation(api.bookmarks.toggleBookmark);
+  const share = useCopyFeedback(1600);
+
+  async function handleShare(url: string, button: HTMLButtonElement | null) {
+    const shareUrl = absoluteProjectShareUrl(url, window.location.origin);
+
+    const copied = await share.copy(shareUrl, url);
+    if (copied) {
+      button?.blur();
+      return;
+    }
+
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({
+          title: "Check out this project on Land",
+          url: shareUrl,
+        });
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      console.error("Failed to share project link", error);
+    } finally {
+      button?.blur();
+    }
+  }
 
   const allSites = useMemo(() => {
     const submitted: Site[] =
@@ -483,7 +510,16 @@ export function ProjectsGrid({ sites }: { sites: Site[] }) {
           }
           const faviconUrl = `https://www.google.com/s2/favicons?domain=${hostname}&sz=128`;
           return (
-            <div key={site.url} className="project-card">
+            <div
+              key={site.url}
+              className="project-card"
+              onPointerLeave={(e) => {
+                const active = document.activeElement;
+                if (active instanceof HTMLElement && e.currentTarget.contains(active)) {
+                  active.blur();
+                }
+              }}
+            >
               <div className="project-card__image">
                 {site.image ? (
                   <img
@@ -537,6 +573,27 @@ export function ProjectsGrid({ sites }: { sites: Site[] }) {
                       >
                         <BookmarkIcon className="size-3.5" />
                         {isSaved ? "Saved" : "Save"}
+                      </button>
+                      <button
+                        type="button"
+                        className={`project-card__btn project-card__btn--icon${share.activeKey === site.url && share.state === "copied" ? " project-card__btn--active" : ""}`}
+                        onClick={(e) => void handleShare(site.url, e.currentTarget)}
+                        aria-label={`Share ${site.title || hostname}`}
+                        title={
+                          share.activeKey === site.url && share.state === "copied"
+                            ? "Link copied"
+                            : share.activeKey === site.url && share.state === "error"
+                              ? "Couldn't copy link"
+                              : "Share project"
+                        }
+                      >
+                        {share.activeKey === site.url && share.state === "copied" ? (
+                          <CheckIcon className="size-3.5" />
+                        ) : (
+                          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" fill="currentColor" viewBox="0 0 256 256" aria-hidden="true">
+                            <path d="M237.66,106.35l-80-80A8,8,0,0,0,144,32V72.35c-25.94,2.22-54.59,14.92-78.16,34.91-28.38,24.08-46.05,55.11-49.76,87.37a12,12,0,0,0,20.68,9.58h0c11-11.71,50.14-48.74,107.24-52V192a8,8,0,0,0,13.66,5.65l80-80A8,8,0,0,0,237.66,106.35ZM160,172.69V144a8,8,0,0,0-8-8c-28.08,0-55.43,7.33-81.29,21.8a196.17,196.17,0,0,0-36.57,26.52c5.8-23.84,20.42-46.51,42.05-64.86C99.41,99.77,127.75,88,152,88a8,8,0,0,0,8-8V51.32L220.69,112Z" />
+                          </svg>
+                        )}
                       </button>
                     </div>
                   </div>

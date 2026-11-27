@@ -11,6 +11,7 @@
 import type * as auth from "../auth.js";
 import type * as bookmarks from "../bookmarks.js";
 import type * as broadcasts from "../broadcasts.js";
+import type * as byok from "../byok.js";
 import type * as changelog from "../changelog.js";
 import type * as chats from "../chats.js";
 import type * as contact from "../contact.js";
@@ -38,6 +39,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   bookmarks: typeof bookmarks;
   broadcasts: typeof broadcasts;
+  byok: typeof byok;
   changelog: typeof changelog;
   chats: typeof chats;
   contact: typeof contact;

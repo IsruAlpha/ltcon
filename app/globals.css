@@ -1648,113 +1648,6 @@
 .auth-page__switch a:hover {
   text-decoration: underline;
 }
-.user-menu {
-  position: relative;
-}
-.user-menu__trigger {
-  cursor: pointer;
-  background: #232323;
-  border: 1px solid #383838;
-  border-radius: 50%;
-  justify-content: center;
-  align-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  transition: border-color 0.15s;
-  display: flex;
-}
-.user-menu__avatar {
-  object-fit: cover;
-  border-radius: 50%;
-  width: 100%;
-  height: 100%;
-}
-.user-menu__avatar--initials {
-  color: #f5f5f5;
-  background: #444;
-  justify-content: center;
-  align-items: center;
-  font-size: 11px;
-  font-weight: 700;
-  display: flex;
-}
-.user-menu__dropdown {
-  z-index: 100;
-  background: #161616;
-  border: 1px solid #282828;
-  border-radius: 10px;
-  width: 220px;
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  overflow: hidden;
-  box-shadow: 0 16px 40px #00000080;
-}
-.user-menu__header {
-  align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
-  display: flex;
-}
-.user-menu__header-text {
-  flex: 1;
-  min-width: 0;
-}
-.user-menu__avatar--header {
-  object-fit: cover;
-  border-radius: 50%;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-}
-.user-menu__name {
-  color: #f5f5f5;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 600;
-  display: block;
-  overflow: hidden;
-}
-.user-menu__email {
-  color: #777;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  margin-top: 2px;
-  font-size: 12px;
-  display: block;
-  overflow: hidden;
-}
-.user-menu__separator {
-  background: #282828;
-  height: 1px;
-}
-.user-menu__item {
-  color: #ccc;
-  width: 100%;
-  font: inherit;
-  cursor: pointer;
-  text-align: left;
-  background: 0 0;
-  border: none;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 16px;
-  font-size: 13px;
-  text-decoration: none;
-  transition:
-    background 0.12s,
-    color 0.12s;
-  display: flex;
-}
-.user-menu__item:hover {
-  color: #fff;
-  background: #1f1f1f;
-}
-.user-menu__item svg {
-  flex-shrink: 0;
-}
 .site-header__auth-skeleton {
   background: #232323;
   border-radius: 50%;
@@ -1783,42 +1676,6 @@
 .site-header__mobile-logout:hover {
   background: #202020;
 }
-html.light .user-menu__trigger {
-  background: #e8e8e8;
-  border-color: #ddd;
-}
-.user-menu__trigger:hover {
-  border-color: #aaa;
-}
-html.light .user-menu__avatar--initials {
-  color: #fff;
-  background: #999;
-}
-html.light .user-menu__dropdown {
-  background: #fff;
-  border-color: #e0e0e0;
-  box-shadow: 0 16px 40px #0000001f;
-}
-html.light .user-menu__header {
-  background: 0 0;
-  border-color: #e0e0e0;
-}
-html.light .user-menu__name {
-  color: #111;
-}
-html.light .user-menu__email {
-  color: #666;
-}
-html.light .user-menu__separator {
-  background: #e0e0e0;
-}
-html.light .user-menu__item {
-  color: #333;
-}
-html.light .user-menu__item:hover {
-  color: #000;
-  background: #f5f5f5;
-}
 html.light .site-header__auth-skeleton,
 html.light .site-header__mobile-logout:hover {
   background: #e8e8e8;
@@ -1827,6 +1684,7 @@ html.light {
   --lightningcss-light: initial;
   --lightningcss-dark: ;
   color-scheme: light;
+  --background: #f6f6f6;
 }
 html.light .design-hero {
   color: #111;
@@ -2349,6 +2207,21 @@ html.light .feature-03__eyebrow {
 }
 #features .text-foreground {
   color: #e8e8e8;
+}
+html.light #features {
+  background: #f6f6f6;
+}
+html.light #features h2 {
+  color: #111;
+}
+html.light #features .text-muted-foreground {
+  color: #5f5f5d;
+}
+html.light #features .text-foreground {
+  color: #111;
+}
+html.light #features .shadow-xl {
+  box-shadow: 0 20px 45px #00000014;
 }
 .b7 {
   background: #080808;
@@ -3850,13 +3723,19 @@ html.light .chat-message__copy:hover {
   max-width: 400px;
   font-size: 14px;
 }
+.chat-token-limit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
 .chat-token-limit__upgrade {
   color: #080808;
   cursor: pointer;
   background: #e8e8e8;
   border: none;
   border-radius: 8px;
-  margin-top: 8px;
   padding: 10px 24px;
   font-size: 14px;
   font-weight: 500;
@@ -3864,6 +3743,21 @@ html.light .chat-message__copy:hover {
 }
 .chat-token-limit__upgrade:hover {
   background: #fff;
+}
+.chat-token-limit__secondary {
+  color: #e8e8e8;
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid #333;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  transition: border-color 0.12s, background 0.12s;
+}
+.chat-token-limit__secondary:hover {
+  border-color: #555;
+  background: #141414;
 }
 html.light .chat-token-limit h2 {
   color: #111;
@@ -3877,6 +3771,14 @@ html.light .chat-token-limit__upgrade {
 }
 html.light .chat-token-limit__upgrade:hover {
   background: #333;
+}
+html.light .chat-token-limit__secondary {
+  color: #111;
+  border-color: #d0d0d0;
+}
+html.light .chat-token-limit__secondary:hover {
+  border-color: #aaa;
+  background: #ececec;
 }
 html.light .chat-view__messages {
   scrollbar-color: #d5d5d5 transparent;
@@ -4141,6 +4043,13 @@ html.light .ctx__value {
 html.light .surface-dark {
   background: #f6f6f6;
 }
+/* The footer is a max-width card. In light mode the page around it is a
+   different white, which leaves bright wedges at the rounded top corners.
+   Let the footer inherit the page surface instead of painting its own. */
+html.light footer.footer-mobile {
+  background: transparent;
+  border-color: #e6e6e6;
+}
 .pricing-page {
   color: #f5f5f5;
   background: #080808;
@@ -4195,10 +4104,18 @@ html.light .pricing-faq-item p {
 }
 @media (max-width: 560px) {
   .pricing-page {
-    padding: 0 1.25rem 4rem;
+    padding: 0 1rem 3.5rem;
   }
   .pricing-page__back {
+    padding-top: 2rem;
+  }
+  .pricing-page > section {
     padding-top: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+  .pricing-page > section > div {
+    padding-left: 0;
+    padding-right: 0;
   }
 }
 .projects-grid {
@@ -4258,8 +4175,11 @@ html.light .pricing-faq-item p {
   position: absolute;
   inset: 0;
 }
-.project-card:hover .project-card__overlay {
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .project-card:hover .project-card__overlay,
+  .project-card:focus-within .project-card__overlay {
+    opacity: 1;
+  }
 }
 .project-card__overlay-content {
   padding: 20px;
@@ -4314,6 +4234,18 @@ html.light .pricing-faq-item p {
 .project-card__btn--active:hover {
   background: #6366f14d;
   border-color: #6366f180;
+}
+.project-card__btn--icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+@media (hover: none), (pointer: coarse) {
+  .project-card__overlay {
+    opacity: 1;
+  }
 }
 @media (max-width: 640px) {
   .projects-grid {
@@ -5123,9 +5055,7 @@ html.light .site-header__theme:hover {
 
 /* Base: the mobile layouts are hidden on desktop */
 .hero-mobile,
-.feature-mobile,
 .bento-mobile,
-.faq-mobile,
 .content-mobile {
   display: none;
 }
@@ -5134,8 +5064,6 @@ html.light .site-header__theme:hover {
 @media (max-width: 560px) {
   .design-hero,
   .b7,
-  .feature-03,
-  .faq-section,
   #features {
     display: none !important;
   }
@@ -5579,152 +5507,6 @@ html.light .site-header__theme:hover {
 }
 
 /* ─── Mobile Feature Section ──────────────────────────────────────────── */
-@media (max-width: 560px) {
-  .feature-mobile {
-    display: block;
-    background: #0a0a0a;
-    color: #fafafa;
-    padding: 3.5rem 1.25rem;
-    border-top: 1px solid #171717;
-  }
-
-  .feature-mobile__frame {
-    padding: 1.75rem 1.375rem;
-    border: 1px solid #1f1f1f;
-    border-radius: 14px;
-    background: #101010;
-  }
-
-  .feature-mobile__eyebrow {
-    margin: 0 0 0.75rem;
-    font-size: 0.6rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #6b6b6b;
-  }
-
-  .feature-mobile h2 {
-    margin: 0;
-    font-size: clamp(1.5rem, 6vw, 1.875rem);
-    font-weight: 500;
-    line-height: 1.3;
-    letter-spacing: -0.03em;
-    color: #eaeaea;
-    text-wrap: pretty;
-  }
-
-  .feature-mobile h2 strong {
-    font-weight: 700;
-    color: #fafafa;
-  }
-}
-
-/* ─── Mobile FAQ Section ──────────────────────────────────────────────── */
-@media (max-width: 560px) {
-  .faq-mobile {
-    display: block;
-    background: #0a0a0a;
-    color: #fafafa;
-    padding: 3.5rem 1.25rem 4rem;
-    border-top: 1px solid #171717;
-  }
-
-  .faq-mobile__inner {
-    max-width: 100%;
-    margin: 0 auto;
-  }
-
-  .faq-mobile__header {
-    margin-bottom: 1.75rem;
-  }
-
-  .faq-mobile__eyebrow {
-    margin: 0 0 0.75rem;
-    font-size: 0.6rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: #6b6b6b;
-  }
-
-  .faq-mobile__title {
-    margin: 0 0 0.75rem;
-    font-size: clamp(1.75rem, 7vw, 2.25rem);
-    font-weight: 600;
-    line-height: 1.12;
-    letter-spacing: -0.035em;
-    text-wrap: balance;
-  }
-
-  .faq-mobile__subtitle {
-    margin: 0;
-    font-size: 0.9375rem;
-    line-height: 1.6;
-    color: #8b8b8b;
-    text-wrap: pretty;
-  }
-
-  .faq-mobile__list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    max-width: 100%;
-  }
-
-  .faq-mobile__item {
-    border: 1px solid #1f1f1f;
-    border-radius: 12px;
-    background: #101010;
-    overflow: hidden;
-  }
-
-  .faq-mobile__trigger {
-    display: flex;
-    width: 100%;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 1rem 1.125rem;
-    border: none;
-    background: none;
-    color: #fafafa;
-    font-family: inherit;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    line-height: 1.35;
-    text-align: left;
-    transition: background 150ms ease;
-  }
-
-  .faq-mobile__trigger:hover {
-    background: #171717;
-    color: #fff;
-  }
-
-  .faq-mobile__question-box {
-    display: block;
-    font: inherit;
-  }
-
-  .faq-mobile__answer {
-    overflow: hidden;
-  }
-
-  .faq-mobile__answer-box {
-    padding: 0 1.125rem 1.125rem;
-    background: transparent;
-    color: #8b8b8b;
-    font-size: 0.875rem;
-    line-height: 1.6;
-  }
-
-  .faq-mobile__answer-box p {
-    margin: 0;
-  }
-}
-
 /* ─── Mobile Footer ───────────────────────────────────────────────────── */
 @media (max-width: 560px) {
   .footer-mobile {
@@ -5761,18 +5543,14 @@ html.light .site-header__theme:hover {
 @media (max-width: 560px) {
   html.light .hero-mobile,
   html.light .content-mobile,
-  html.light .bento-mobile,
-  html.light .feature-mobile,
-  html.light .faq-mobile {
+  html.light .bento-mobile {
     background: #f6f6f6;
     color: #111;
   }
 
   html.light .hero-mobile,
   html.light .content-mobile,
-  html.light .bento-mobile,
-  html.light .feature-mobile,
-  html.light .faq-mobile {
+  html.light .bento-mobile {
     border-top-color: #e0e0e0;
   }
 
@@ -5782,8 +5560,7 @@ html.light .site-header__theme:hover {
 
   html.light .hero-mobile__subhead,
   html.light .content-mobile__subtitle,
-  html.light .bento-mobile__sub,
-  html.light .faq-mobile__subtitle {
+  html.light .bento-mobile__sub {
     color: #5f5f5d;
   }
 
@@ -5791,9 +5568,7 @@ html.light .site-header__theme:hover {
   html.light .content-mobile__image,
   html.light .content-mobile__feature,
   html.light .bento-mobile__card,
-  html.light .bento-mobile__bottom,
-  html.light .feature-mobile__frame,
-  html.light .faq-mobile__item {
+  html.light .bento-mobile__bottom {
     background: #fff;
     border-color: #e4e4e4;
   }
@@ -5808,9 +5583,7 @@ html.light .site-header__theme:hover {
 
   html.light .hero-mobile__logo-name,
   html.light .hero-mobile__tools-title,
-  html.light .bento-mobile__eyebrow,
-  html.light .feature-mobile__eyebrow,
-  html.light .faq-mobile__eyebrow {
+  html.light .bento-mobile__eyebrow {
     color: #8a8a8a;
   }
 
@@ -5833,14 +5606,8 @@ html.light .site-header__theme:hover {
 
   html.light .bento-mobile__card-title,
   html.light .bento-mobile__sources-title,
-  html.light .bento-mobile__features-title,
-  html.light .feature-mobile h2,
-  html.light .faq-mobile__title {
+  html.light .bento-mobile__features-title {
     color: #111;
-  }
-
-  html.light .feature-mobile h2 strong {
-    color: #000;
   }
 
   html.light .bento-mobile__card-desc {
@@ -5862,19 +5629,6 @@ html.light .site-header__theme:hover {
 
   html.light .bento-mobile__check-item {
     color: #555;
-  }
-
-  html.light .faq-mobile__trigger {
-    color: #111;
-  }
-
-  html.light .faq-mobile__trigger:hover {
-    background: #f1f1f1;
-    color: #000;
-  }
-
-  html.light .faq-mobile__answer-box {
-    color: #5f5f5d;
   }
 }
 

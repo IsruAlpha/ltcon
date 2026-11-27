@@ -70,6 +70,49 @@ const TRACKING_PARAMS = new Set([
 
 // ─── Crawled sites ────────────────────────────────────────────────────────────
 
+export const getProjectByUrl = query({
+  args: { url: v.string() },
+  handler: async (ctx, { url }) => {
+    const key = canonicalUrl(url);
+
+    const crawled = await ctx.db.query("crawled_sites").collect();
+    const crawledMatch = crawled.find((site) => canonicalUrl(site.url) === key);
+    if (crawledMatch) {
+      const { imageStorageId } = crawledMatch;
+      const image =
+        imageStorageId
+          ? ((await ctx.storage.getUrl(imageStorageId)) ?? crawledMatch.image)
+          : crawledMatch.image;
+      return {
+        title: crawledMatch.title,
+        url: crawledMatch.url,
+        description: crawledMatch.description ?? null,
+        image: image ?? null,
+        favicon: crawledMatch.favicon ?? null,
+        source: "crawled" as const,
+      };
+    }
+
+    const approved = await ctx.db
+      .query("submissions")
+      .withIndex("by_status", (q) => q.eq("status", "approved"))
+      .collect();
+    const submissionMatch = approved.find((site) => canonicalUrl(site.url) === key);
+    if (submissionMatch) {
+      return {
+        title: submissionMatch.title,
+        url: submissionMatch.url,
+        description: submissionMatch.description ?? null,
+        image: submissionMatch.image ?? null,
+        favicon: null,
+        source: "submission" as const,
+      };
+    }
+
+    return null;
+  },
+});
+
 export const listCrawledSites = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, { limit }) => {
@@ -176,7 +219,7 @@ export const finishCrawlRun = internalMutation({
     errors: v.optional(v.array(v.string())),
     sites: v.optional(v.array(v.string())),
     error: v.optional(v.string()),
-    /** Which scraper produced the run: "webclaw" | "fallback" | "mixed". */
+    /** Which scraper produced the run: "firecrawl" | "fallback" | "mixed". */
     mode: v.optional(v.string()),
     /** True when the run hit its time budget before finishing the queue. */
     partial: v.optional(v.boolean()),
@@ -289,6 +332,17 @@ export const crawlHealthAdmin = query({
       .withIndex("by_key", (q) => q.eq("key", HEALTH_KEY))
       .unique();
     return row ?? null;
+  },
+});
+
+/** Raw health row for the crawler's own retry logic. */
+export const getCrawlHealth = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    return await ctx.db
+      .query("crawl_health")
+      .withIndex("by_key", (q) => q.eq("key", HEALTH_KEY))
+      .unique();
   },
 });
 

@@ -1,8 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { BookmarkIcon, DownloadIcon, ExternalLinkIcon } from "lucide-react";
+import { BookmarkIcon, CheckIcon, CopyIcon, DownloadIcon, ExternalLinkIcon, Link2Icon } from "lucide-react";
 import Link from "next/link";
 import { SitePreviewImage } from "@/components/site-preview-image";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,8 @@ export default function SavedPage() {
   const bookmarks = useQuery(api.bookmarks.listBookmarks) ?? [];
   const userPlan = useQuery(api.plans.getUserPlan);
   const removeBookmark = useMutation(api.bookmarks.removeBookmark);
+  const getOrCreateSavedShare = useMutation(api.bookmarks.getOrCreateSavedShare);
+  const [shareState, setShareState] = useState<"idle" | "loading" | "copied" | "error">("idle");
 
   const canExport = userPlan?.csvExport === true;
   const savedLabel = userPlan
@@ -50,21 +53,62 @@ export default function SavedPage() {
       : `${bookmarks.length} of ${userPlan.savedIdeas} ideas saved`
     : "";
 
+  async function handleShareSavedIdeas() {
+    setShareState("loading");
+    try {
+      const { shareId } = await getOrCreateSavedShare({});
+      const shareUrl = new URL(`/s/${shareId}`, window.location.origin).toString();
+      await navigator.clipboard.writeText(shareUrl);
+      setShareState("copied");
+      window.setTimeout(() => setShareState("idle"), 1600);
+    } catch (error) {
+      console.error("Failed to share saved ideas", error);
+      setShareState("error");
+      window.setTimeout(() => setShareState("idle"), 1600);
+    }
+  }
+
   return (
     <div className="flex flex-1 flex-col gap-6 pt-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-muted-foreground text-sm">{savedLabel}</p>
-        {canExport && bookmarks.length > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
-            onClick={() => exportCsv(bookmarks)}
-          >
-            <DownloadIcon className="size-3.5" />
-            Export as CSV
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          {bookmarks.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={() => void handleShareSavedIdeas()}
+              disabled={shareState === "loading"}
+            >
+              {shareState === "copied" ? (
+                <CheckIcon className="size-3.5" />
+              ) : shareState === "error" ? (
+                <Link2Icon className="size-3.5" />
+              ) : (
+                <CopyIcon className="size-3.5" />
+              )}
+              {shareState === "copied"
+                ? "Link copied"
+                : shareState === "error"
+                  ? "Try again"
+                  : shareState === "loading"
+                    ? "Creating link..."
+                    : "Share page"}
+            </Button>
+          )}
+          {canExport && bookmarks.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => exportCsv(bookmarks)}
+            >
+              <DownloadIcon className="size-3.5" />
+              Export as CSV
+            </Button>
+          )}
+        </div>
       </div>
       {bookmarks.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 py-20">
