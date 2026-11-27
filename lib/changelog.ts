@@ -8,6 +8,21 @@ import type { ChangelogEntry } from "@/components/arc/blocks/changelog-feed/chan
  * The sidebar "latest change" card and the changelog page both read from here.
  */
 export const changelogEntries: ChangelogEntry[] = [
+	// ── November 2026 (payments) ─────────────────────────────────
+	{
+		id: "polar-production-mode",
+		month: "2026-11",
+		date: "Nov 28",
+		iso: "2026-11-28",
+		version: "0.17.9",
+		kind: "improved",
+		title: "Payments ready for production",
+		summary: "Polar checkout configuration defaults to production so live deployments can accept real payments.",
+		details: [
+			"Updated the Polar environment configuration to use production mode by default.",
+			"Live deployments still need Polar production tokens, product IDs, and webhook secret set in Convex environment variables.",
+		],
+	},
 	// ── November 2026 (landing polish) ───────────────────────────
 	{
 		id: "landing-phone-layouts-footer-search-og",
