@@ -36,14 +36,48 @@ export type FetchedPage = {
  * with a hard byte cap so a huge page can't blow the action's memory/time
  * budget, and non-HTML responses are rejected outright (they are never
  * gallery pages).
+ *
+ * Transient network failures (the connection resets mid-flight) are retried
+ * once — Convex's fetch layer occasionally hands back `EBUSY`/`ECONNRESET`
+ * for perfectly healthy hosts, and losing a whole gallery over that would
+ * be silly.
  */
 export async function fetchPage(
   url: string,
-  options: { timeoutMs?: number; maxBytes?: number } = {},
+  options: { timeoutMs?: number; maxBytes?: number; retries?: number } = {},
 ): Promise<FetchedPage> {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
+  const retries = options.retries ?? 1;
 
+  let last: FetchedPage = { ok: false, url, reason: "unreachable" };
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    last = await fetchOnce(url, timeoutMs, maxBytes);
+    if (last.ok || !isTransient(last.reason) || attempt === retries) return last;
+    await sleep(400 * (attempt + 1));
+  }
+
+  return last;
+}
+
+/** Network-level hiccups worth one more attempt. */
+function isTransient(reason: string | undefined): boolean {
+  if (!reason) return false;
+  return /^(EBUSY|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|EPIPE|UND_ERR_SOCKET|TimeoutError)$/i.test(
+    reason,
+  );
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchOnce(
+  url: string,
+  timeoutMs: number,
+  maxBytes: number,
+): Promise<FetchedPage> {
   try {
     const res = await fetch(url, {
       redirect: "follow",

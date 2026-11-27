@@ -7,8 +7,8 @@ import { authClient } from '@/lib/auth-client'
 import { X } from 'lucide-react'
 
 const PLAN_PRICES: Record<string, number> = {
-  pro: 1449,
-  scale: 4669,
+  pro: 649,
+  scale: 1449,
 }
 
 export function EtbPaymentDialog({

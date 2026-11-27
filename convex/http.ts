@@ -19,7 +19,7 @@ authComponent.registerRoutes(http, createAuth, {
   },
 });
 
-// ─── Webclaw crawler endpoints ────────────────────────────────────────────────
+// ─── Crawler endpoints ───────────────────────────────────────────────────────
 
 function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -30,11 +30,14 @@ function jsonResponse(data: unknown, status = 200): Response {
 
 /**
  * Shared token for machine-to-machine calls: `CRAWL_SECRET` when set,
- * otherwise the Webclaw API key (so no extra env var is required).
+ * otherwise the Firecrawl API key (so no extra env var is required).
  */
 function expectedSecret(): string {
   return (
-    process.env.CRAWL_SECRET?.trim() || process.env.WEBCLAW_API_KEY?.trim() || ""
+    process.env.CRAWL_SECRET?.trim() ||
+    process.env.FIRECRAWL_API_KEY?.trim() ||
+    process.env.WEBCLAW_API_KEY?.trim() ||
+    ""
   ).trim();
 }
 

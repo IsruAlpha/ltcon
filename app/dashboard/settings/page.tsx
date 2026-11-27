@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { authClient } from "@/lib/auth-client";
 import { ByokSettings } from "@/components/byok-settings";
+import { PLANS, type PlanId } from "@/lib/plans";
 
 function UserIcon({ className }: { className?: string }) {
   return (
@@ -77,8 +78,11 @@ export default function SettingsPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const deleteAccount = useMutation(api.settings.deleteUserAccount);
+  const userPlan = useQuery(api.plans.getUserPlan);
 
   const user = session?.user;
+  const planId = (userPlan?.plan as PlanId | undefined) ?? "hobby";
+  const plan = PLANS[planId];
 
   async function handleDeleteAccount() {
     if (!user) return;
@@ -152,9 +156,9 @@ export default function SettingsPage() {
           <div className="flex items-center gap-3">
             <CreditCardIcon className="size-5 text-muted-foreground" />
             <div>
-              <p className="text-sm font-medium">Free Plan</p>
+              <p className="text-sm font-medium">{plan.name} Plan</p>
               <p className="text-muted-foreground text-xs">
-                1,000 requests per month
+                {plan.tokens.toLocaleString()} platform AI tokens per month
               </p>
             </div>
           </div>

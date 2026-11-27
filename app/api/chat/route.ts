@@ -1,7 +1,7 @@
 import { streamText, type ModelMessage } from "ai";
 import { api } from "@/convex/_generated/api";
 import { fetchAuthMutation, fetchAuthQuery, getToken } from "@/lib/auth-server";
-import { describeProviderError, getAiModel } from "@/lib/ai";
+import { describeProviderError, getAiModel, getGroqReasoningOptions } from "@/lib/ai";
 import { resolveProviderForFeature } from "@/lib/user-ai";
 
 export const runtime = "nodejs";
@@ -51,6 +51,26 @@ function jsonError(message: string, status: number) {
     status,
     headers: { "content-type": "application/json" },
   });
+}
+
+/**
+ * Groq's on-demand tier caps each request at 8k tokens per minute, so a long
+ * conversation can fail even when the plan still has tokens. Keep the most
+ * recent messages within a conservative character budget (~5k tokens).
+ */
+const MAX_MESSAGE_CHARS = 18_000;
+
+function trimToRequestBudget(messages: ModelMessage[]) {
+  let used = 0;
+  const kept: ModelMessage[] = [];
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const message = messages[i];
+    const length = typeof message.content === "string" ? message.content.length : 0;
+    if (kept.length > 0 && used + length > MAX_MESSAGE_CHARS) break;
+    kept.unshift(message);
+    used += length;
+  }
+  return kept;
 }
 
 /** The shape of the messages the AI SDK client posts to this route. */
@@ -117,23 +137,26 @@ export async function POST(req: Request) {
     }
 
     // Convert UIMessages to simple { role, content } format
-    const modelMessages = messages
-      .map((msg): ModelMessage | null => {
-        const text = (msg.parts ?? [])
-          .filter((part) => part.type === "text")
-          .map((part) => part.text ?? "")
-          .join("")
-          .trim();
-        if (!text || text === "Thinking...") return null;
-        const role = msg.role === "assistant" ? "assistant" : "user";
-        return { role, content: text };
-      })
-      .filter((m): m is ModelMessage => m !== null);
+    const modelMessages = trimToRequestBudget(
+      messages
+        .map((msg): ModelMessage | null => {
+          const text = (msg.parts ?? [])
+            .filter((part) => part.type === "text")
+            .map((part) => part.text ?? "")
+            .join("")
+            .trim();
+          if (!text || text === "Thinking...") return null;
+          const role = msg.role === "assistant" ? "assistant" : "user";
+          return { role, content: text };
+        })
+        .filter((m): m is ModelMessage => m !== null),
+    );
 
     const result = streamText({
       model: getAiModel(provider),
       system: SYSTEM,
       messages: modelMessages,
+      providerOptions: getGroqReasoningOptions(provider),
       onError: ({ error }) => {
         console.error("[/api/chat] streamText error:", error);
       },

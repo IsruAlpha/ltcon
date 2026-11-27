@@ -9,6 +9,7 @@ import { ContrastIcon, type ContrastIconHandle } from "@/components/ui/contrast"
 import { useTheme } from "@/components/theme-provider"
 import { UserMenu } from "@/components/user-menu"
 import { FrameButton } from "@/components/evil-buttons/frame-button"
+import { HighlightButton } from "@/components/evil-buttons/highlight-button"
 import { authClient } from "@/lib/auth-client"
 import { playSound } from "@/lib/sound-engine"
 import { chipLay2Sound } from "@/lib/chip-lay-2"
@@ -111,7 +112,7 @@ export function SiteHeader() {
       <div className="site-header__actions">
         <div className="site-header__tools">
           <span className="site-header__es-cell" aria-hidden="true" />
-          <div ref={searchSlotRef} className="site-header__es">
+          <div ref={searchSlotRef} id="search" className="site-header__es">
             <ExpandingSearch
               label="Search ideas and design sources"
               placeholder="Search ideas..."
@@ -153,8 +154,20 @@ export function SiteHeader() {
           </>
         ) : (
           <>
-            <a className="site-header__login" href="/login">Login</a>
-            <a className="site-header__signup" href="/signup">Sign up</a>
+            <HighlightButton
+              variant="outline"
+              onClick={() => router.push("/login")}
+              className="h-8 px-4 text-xs"
+            >
+              Login
+            </HighlightButton>
+            <HighlightButton
+              variant="default"
+              onClick={() => router.push("/signup")}
+              className="h-8 px-4 text-xs"
+            >
+              Sign up
+            </HighlightButton>
           </>
         )}
       </div>
@@ -189,8 +202,20 @@ export function SiteHeader() {
             </>
           ) : (
             <>
-              <a href="/login">Login</a>
-              <a href="/signup" className="site-header__mobile-signup">Sign up</a>
+              <HighlightButton
+                variant="outline"
+                onClick={() => router.push("/login")}
+                className="h-8 px-3 text-xs"
+              >
+                Login
+              </HighlightButton>
+              <HighlightButton
+                variant="default"
+                onClick={() => router.push("/signup")}
+                className="h-8 px-3 text-xs"
+              >
+                Sign up
+              </HighlightButton>
             </>
           )}
         </div>

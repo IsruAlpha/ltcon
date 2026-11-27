@@ -7,7 +7,7 @@
 export type PlanId = "hobby" | "pro" | "scale";
 
 export type PlanLimits = {
-  /** Chat tokens per 30-day period. */
+  /** Platform AI tokens per 30-day period (chat and Launch Kit). */
   tokens: number;
   /** Saved ideas (bookmarks). `Infinity` = unlimited. */
   savedIdeas: number;
@@ -42,12 +42,14 @@ export const PLANS: Record<
 		tagline: "Free, with your own AI key",
 		priceUsd: "$0",
 		priceEtb: "0 Birr",
-		// Platform AI (when available). Bring your own key for unlimited chat/generation on your provider.
-		tokens: 50_000,
+		// A small platform trial so people can see what Land does. Bring your
+		// own key for unlimited chat/generation on your provider.
+		tokens: 5_000,
 		savedIdeas: 15,
 		submissionsPerMonth: 2,
 		spinsPerDay: 5,
-		designGenerations: 2,
+		// Platform design.md generation is Pro/Scale only; the library is free.
+		designGenerations: 0,
 		earlyModelAccess: false,
 		csvExport: false,
 		teamSeats: 0,
@@ -59,11 +61,11 @@ export const PLANS: Record<
 		priceUsd: "$4",
 		priceEtb: "649 Birr",
 		highlighted: true,
-		tokens: 300_000,
+		tokens: 10_000,
 		savedIdeas: 50,
 		submissionsPerMonth: 10,
 		spinsPerDay: 15,
-		designGenerations: 10,
+		designGenerations: 3,
 		earlyModelAccess: false,
 		csvExport: true,
 		teamSeats: 0,
@@ -74,11 +76,11 @@ export const PLANS: Record<
 		tagline: "For teams and power users",
 		priceUsd: "$9",
 		priceEtb: "1,449 Birr",
-		tokens: 1_000_000,
+		tokens: 60_000,
 		savedIdeas: Number.POSITIVE_INFINITY,
 		submissionsPerMonth: 30,
 		spinsPerDay: Number.POSITIVE_INFINITY,
-		designGenerations: 40,
+		designGenerations: 10,
 		earlyModelAccess: true,
 		csvExport: true,
 		teamSeats: 3,

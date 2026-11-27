@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import ConvexClientProvider from "@/components/ConvexClientProvider";
+import { getSiteOrigin } from "@/lib/project-site";
 import "./globals.css";
 import "@/components/launch-kit.css";
 import "@/components/arc/foundation.css";
@@ -17,8 +18,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteOrigin()),
   title: "Land — Find Your Next Idea",
   description: "Discover hand-picked project ideas from the best corners of the internet",
+  openGraph: {
+    title: "Land — Find Your Next Idea",
+    description: "Discover hand-picked project ideas from the best corners of the internet",
+    type: "website",
+    siteName: "Land",
+  },
   icons: {
     icon: "/favicon.svg",
   },

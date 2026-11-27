@@ -30,14 +30,19 @@ await probe(
   "google/gemini-2.0-flash-exp:free",
 );
 
-// The crawler provider.
-if (env.WEBCLAW_API_KEY) {
+// The crawler provider (Firecrawl) — a minimal scrape verifies the key works.
+if (env.FIRECRAWL_API_KEY) {
   try {
-    const res = await fetch("https://api.webclaw.dev/v1/models", {
-      headers: { authorization: `Bearer ${env.WEBCLAW_API_KEY}` },
+    const res = await fetch("https://api.firecrawl.dev/v2/scrape", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${env.FIRECRAWL_API_KEY}`,
+      },
+      body: JSON.stringify({ url: "https://example.com", formats: ["markdown"] }),
     });
-    console.log(`webclaw models: ${res.status} ${(await res.text()).slice(0, 160).replace(/\n/g, " ")}`);
+    console.log(`firecrawl: ${res.status} ${(await res.text()).slice(0, 160).replace(/\n/g, " ")}`);
   } catch (e) {
-    console.log(`webclaw err: ${e.message}`);
+    console.log(`firecrawl err: ${e.message}`);
   }
 }

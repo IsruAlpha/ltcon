@@ -27,6 +27,7 @@
     "@icons0": "https://icons0.dev/r/{name}.json",
     "@tailark-oss": "https://oss.tailark.com/r/{name}",
     "@soundcn": "https://soundcn.xyz/r/{name}.json",
-    "@uiarc": "https://uiarc.dev/r/{name}.json"
+    "@uiarc": "https://uiarc.dev/r/{name}.json",
+    "@remocn": "https://www.remocn.dev/r/{name}.json"
   }
 }

@@ -36,8 +36,8 @@ export function AppHeader() {
 				/>
 				{isLaunchKit ? (
 					<div className="min-w-0">
-						<h1 className="text-xl font-semibold tracking-tight">Launch Kit</h1>
-						<p className="mt-0.5 max-w-2xl text-xs text-muted-foreground">
+						<h1 className="truncate text-lg font-semibold tracking-tight md:text-xl">Launch Kit</h1>
+						<p className="mt-0.5 hidden max-w-2xl text-xs text-muted-foreground md:block">
 							Browse ready-to-use{" "}
 							<code className="rounded border px-1 py-0.5 font-mono text-[0.7rem]">
 								design.md

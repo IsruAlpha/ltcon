@@ -1,7 +1,7 @@
 "use client";
 import { cn } from "@/lib/utils";
 import { motion, useReducedMotion } from "motion/react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 type FooterLink = {
 	title: string;
@@ -18,7 +18,7 @@ const footerLinks: FooterSection[] = [
 		label: "Product",
 		links: [
 			{ title: "Features", href: "/#features" },
-			{ title: "Search", href: "/#creative-tools" },
+			{ title: "Search", href: "/#search" },
 			{ title: "Pricing", href: "/pricing" },
 		],
 	},
@@ -48,6 +48,25 @@ const footerLinks: FooterSection[] = [
 ];
 
 export function Footer() {
+	/**
+	 * "Search" leads to the search bar in the top header. When the header search
+	 * is on screen, scroll to it and open it; on phones (where the header search
+	 * is hidden) just bring them to the top header. Without a header on the page,
+	 * fall through to the href, which lands on the home page's search anchor.
+	 */
+	const handleLinkClick = (event: MouseEvent<HTMLAnchorElement>, link: FooterLink) => {
+		if (link.href !== "/#search") return;
+		const slot = document.getElementById("search");
+		if (!slot) return;
+		event.preventDefault();
+		if (slot.getClientRects().length > 0) {
+			slot.scrollIntoView({ behavior: "smooth", block: "center" });
+			(slot.querySelector("button") as HTMLButtonElement | null)?.click();
+		} else {
+			window.scrollTo({ top: 0, behavior: "smooth" });
+		}
+	};
+
 	return (
 		<footer
 			className={cn(
@@ -83,6 +102,7 @@ export function Footer() {
 										<a
 											className="inline-flex items-center duration-250 hover:text-foreground"
 											href={link.href}
+											onClick={(event) => handleLinkClick(event, link)}
 											{...(external
 												? { target: "_blank", rel: "noopener noreferrer" }
 												: {})}

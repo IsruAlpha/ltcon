@@ -191,7 +191,7 @@ RULES FOR THE OUTPUT
 - The Type Scale table must cover the roles this product actually needs (hero, section heading, card title, body, label, caption, code).
 - The Agent Prompt Guide must contain concrete, paste-ready component prompts with exact values — that is the part an agent copies verbatim.
 - The CSS Custom Properties block must be valid CSS with the real values from the tables above it. The Tailwind v4 block must use \`@theme\` with matching token names.
-- Length: aim for a thorough document (roughly 400-700 lines). Dense and specific beats short and generic.
+- Length: aim for a thorough document (roughly 250-400 lines). Dense and specific beats short and generic.
 - Do not invent features the product does not have. Design the system for the idea you were given.`;
 
 export function buildDesignPrompt(

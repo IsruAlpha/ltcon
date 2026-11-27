@@ -71,8 +71,9 @@
 .comparison:is([data-size="sm"], [data-size="xs"]) .planCell:first-child { border-top: 0; }
 .comparison:is([data-size="sm"], [data-size="xs"]) .priceValue { font-size: var(--text-2xl); }
 .comparison:is([data-size="sm"], [data-size="xs"]) .featureName { grid-column: 1 / -1; min-height: 0; padding: 10px 20px 0; color: var(--text-secondary); font-size: var(--text-xs); }
-.comparison:is([data-size="sm"], [data-size="xs"]) .featureValue { grid-column: 1 / -1; min-height: 0; border-left: 0; padding: 4px 20px 10px; }
+.comparison:is([data-size="sm"], [data-size="xs"]) .featureValue { grid-column: 1 / -1; min-height: 0; border-left: 0; padding: 8px 20px; justify-content: space-between; gap: 12px; }
 .comparison:is([data-size="sm"], [data-size="xs"]) .featureValue + .featureValue { border-top: 1px solid var(--border-subtle); }
+.comparison:is([data-size="sm"], [data-size="xs"]) .mobilePlan { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: nowrap; color: var(--text-muted); font-size: var(--text-xs); font-weight: 500; flex: none; }
 .comparison[data-size="xs"] .planCell { padding-inline: 12px; }
 .comparison[data-size="xs"] .featureValue { padding-inline: 12px; }
 .comparison[data-size="xs"] .featureName { padding-inline: 16px; }

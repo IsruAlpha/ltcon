@@ -123,6 +123,16 @@ export function getAiModel(provider = getAiProvider()): LanguageModel {
 }
 
 /**
+ * Groq's gpt-oss models spend output tokens on hidden reasoning. Low effort
+ * keeps chat and the style picker responsive; the long-form Launch Kit
+ * generation deliberately leaves the model at its default effort.
+ */
+export function getGroqReasoningOptions(provider: AiProvider) {
+  if (!provider.baseURL.includes("groq.com")) return undefined;
+  return { ai: { reasoningEffort: "low" } };
+}
+
+/**
  * Turns a provider failure into a message a user can act on.
  *
  * When the request ran on the caller's own key, the message must point at
@@ -143,6 +153,18 @@ export function describeProviderError(
       : undefined;
 
   const yours = source === "user";
+
+  // Some providers publish a per-minute token cap and mention their billing
+  // page in the rejection. Match that before the billing patterns below so a
+  // big-but-affordable request isn't reported as an empty account.
+  if (/tokens per minute|\bTPM\b|request too large/i.test(raw)) {
+    return {
+      message: yours
+        ? "Your AI provider's per-minute token limit was reached. Shorten the request or wait a minute, then try again."
+        : "The platform AI's per-minute token limit was reached. Shorten the request or wait a minute, then try again.",
+      status: 413,
+    };
+  }
 
   if (/insufficient_quota|insufficient_funds|billing/i.test(raw)) {
     return {

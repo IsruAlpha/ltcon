@@ -43,73 +43,48 @@ const faqs = [
 
 export function FaqSection() {
   const sectionRef = useRef<HTMLElement>(null)
-  const mobileSectionRef = useRef<HTMLElement>(null)
-  const [openItem, setOpenItem] = useState<string>("")
+  // Base UI's accordion takes the open item values as an array.
+  const [openItems, setOpenItems] = useState<string[]>([])
   const hasOpened = useRef(false)
 
   useEffect(() => {
+    const node = sectionRef.current
+    if (!node) return
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting && !hasOpened.current) {
           hasOpened.current = true
-          setOpenItem("what")
+          setOpenItems(["what"])
         }
       },
       { threshold: 0.3 }
     )
 
-    const nodes = [sectionRef.current, mobileSectionRef.current]
-    nodes.forEach((node) => node && observer.observe(node))
+    observer.observe(node)
     return () => observer.disconnect()
   }, [])
 
   return (
-    <>
-      {/* ── Desktop ── */}
-      <section className="faq-section" id="faq" ref={sectionRef}>
-        <div className="faq-section__inner">
-          <div className="faq-section__header">
-            <p className="faq-section__eyebrow">FAQ</p>
-            <h2 className="faq-section__title">Frequently Asked Questions</h2>
-            <p className="faq-section__subtitle">Discover quick and comprehensive answers to common questions about our platform, services, and features.</p>
-          </div>
-          <Accordion className="faq-section__list" value={openItem} onValueChange={setOpenItem}>
-            {faqs.map((faq) => (
-              <AccordionItem value={faq.value} key={faq.value} className="faq-section__item">
-                <AccordionTrigger className="faq-section__trigger">
-                  <span className="faq-section__question-box">{faq.question}</span>
-                </AccordionTrigger>
-                <AccordionContent className="faq-section__answer">
-                  <div className="faq-section__answer-box">{faq.answer}</div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
+    <section className="faq-section" id="faq" ref={sectionRef}>
+      <div className="faq-section__inner">
+        <div className="faq-section__header">
+          <p className="faq-section__eyebrow">FAQ</p>
+          <h2 className="faq-section__title">Frequently Asked Questions</h2>
+          <p className="faq-section__subtitle">Discover quick and comprehensive answers to common questions about our platform, services, and features.</p>
         </div>
-      </section>
-
-      {/* ── Mobile ── */}
-      <section className="faq-mobile" id="faq-mobile" ref={mobileSectionRef}>
-        <div className="faq-mobile__inner">
-          <div className="faq-mobile__header">
-            <p className="faq-mobile__eyebrow">FAQ</p>
-            <h2 className="faq-mobile__title">Frequently Asked Questions</h2>
-            <p className="faq-mobile__subtitle">Discover quick and comprehensive answers to common questions about our platform, services, and features.</p>
-          </div>
-          <Accordion className="faq-mobile__list" value={openItem} onValueChange={setOpenItem}>
-            {faqs.map((faq) => (
-              <AccordionItem value={faq.value} key={faq.value} className="faq-mobile__item">
-                <AccordionTrigger className="faq-mobile__trigger">
-                  <span className="faq-mobile__question-box">{faq.question}</span>
-                </AccordionTrigger>
-                <AccordionContent className="faq-mobile__answer">
-                  <div className="faq-mobile__answer-box">{faq.answer}</div>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </div>
-      </section>
-    </>
+        <Accordion className="faq-section__list" value={openItems} onValueChange={setOpenItems}>
+          {faqs.map((faq) => (
+            <AccordionItem value={faq.value} key={faq.value} className="faq-section__item">
+              <AccordionTrigger className="faq-section__trigger">
+                <span className="faq-section__question-box">{faq.question}</span>
+              </AccordionTrigger>
+              <AccordionContent className="faq-section__answer">
+                <div className="faq-section__answer-box">{faq.answer}</div>
+              </AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
+      </div>
+    </section>
   )
 }

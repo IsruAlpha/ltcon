@@ -8,9 +8,9 @@ import {
 import { v } from "convex/values";
 
 export const PLAN_LIMITS: Record<string, number> = {
-  hobby: 50_000,
-  pro: 300_000,
-  scale: 1_000_000,
+  hobby: 5_000,
+  pro: 10_000,
+  scale: 60_000,
 };
 
 /** Non-token limits per plan. Keep in sync with lib/plans.ts. */
@@ -32,7 +32,8 @@ export const PLAN_LIMITS_FULL: Record<
     savedIdeas: 15,
     submissionsPerMonth: 2,
     spinsPerDay: 5,
-    designGenerations: 2,
+    // Platform design.md generation is Pro/Scale only; the library is free.
+    designGenerations: 0,
     earlyModelAccess: false,
     csvExport: false,
     teamSeats: 0,
@@ -42,7 +43,7 @@ export const PLAN_LIMITS_FULL: Record<
     savedIdeas: 50,
     submissionsPerMonth: 10,
     spinsPerDay: 15,
-    designGenerations: 10,
+    designGenerations: 3,
     earlyModelAccess: false,
     csvExport: true,
     teamSeats: 0,
@@ -52,7 +53,7 @@ export const PLAN_LIMITS_FULL: Record<
     savedIdeas: Number.POSITIVE_INFINITY,
     submissionsPerMonth: 30,
     spinsPerDay: Number.POSITIVE_INFINITY,
-    designGenerations: 40,
+    designGenerations: 10,
     earlyModelAccess: true,
     csvExport: true,
     teamSeats: 3,
@@ -218,11 +219,14 @@ export const checkTokenLimit = query({
     }
 
     const usage = effectiveUsage(plan);
-    const allowed = usage.tokensUsed < plan.tokensLimit;
+    // Limits can change between billing periods; enforce the current value
+    // rather than the one stored when the plan was purchased.
+    const limit = PLAN_LIMITS[plan.plan] ?? plan.tokensLimit;
+    const allowed = usage.tokensUsed < limit;
     return {
       allowed,
       tokensUsed: usage.tokensUsed,
-      tokensLimit: plan.tokensLimit,
+      tokensLimit: limit,
       resetAt: usage.resetAt,
       reason: allowed ? undefined : "Token limit reached",
     };

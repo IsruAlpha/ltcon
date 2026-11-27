@@ -3,8 +3,8 @@ import { NextResponse } from "next/server";
 export const runtime = "nodejs";
 
 const PLAN_PRICES_ETB: Record<string, number> = {
-  pro: 1449,
-  scale: 4669,
+  pro: 649,
+  scale: 1449,
 };
 
 // Only receipts paid to this telebirr account are accepted

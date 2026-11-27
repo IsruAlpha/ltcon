@@ -2,13 +2,6 @@
 
 import { readFileSync } from "fs";
 import { join, resolve } from "path";
-import {
-  AuthenticationError,
-  CreditLimitError,
-  RateLimitError,
-  ScopeError,
-  Webclaw,
-} from "@webclaw/sdk";
 import { v } from "convex/values";
 import { action, internalAction } from "./_generated/server";
 import type { ActionCtx } from "./_generated/server";
@@ -27,8 +20,8 @@ type CrawlResult = {
   crawled: number;
   sites: string[];
   failed: string[];
-  /** Which scraper produced the results: webclaw | fallback | mixed. */
-  mode: "webclaw" | "fallback" | "mixed";
+  /** Which scraper produced the results: firecrawl | fallback | mixed. */
+  mode: "firecrawl" | "fallback" | "mixed";
   /** Health of the paid provider (the fallback has no provider). */
   providerStatus: ProviderStatus;
   /** Raw provider error, when there was one. */
@@ -144,13 +137,27 @@ const MAX_CANDIDATES_PER_RUN = 30;
 const MAX_DETAIL_HOPS_PER_SEED = 2;
 const SEED_CONCURRENCY = 5;
 const CANDIDATE_CONCURRENCY = 4;
+const AUDIT_CONCURRENCY = 6;
 const SAVE_BATCH_SIZE = 5;
 
 /** A Convex action is killed after 10 minutes — stop well before that. */
 const RUN_BUDGET_MS = 8 * 60_000;
+/**
+ * Tail of the budget reserved for phase 2 (probe + publish). A run that
+ * spends its whole budget discovering candidate links but never reaches the
+ * publishing phase produces nothing — which is exactly the failure mode this
+ * reservation prevents.
+ */
+const PHASE2_RESERVE_MS = 3 * 60_000;
 
 const SCRAPE_TIMEOUT_MS = 15_000;
 const PROBE_TIMEOUT_MS = 12_000;
+
+/** Firecrawl renders pages in a browser, so it gets a longer leash. */
+const FIRECRAWL_TIMEOUT_MS = 45_000;
+const FIRECRAWL_ENDPOINT = "https://api.firecrawl.dev/v2/scrape";
+/** The plan allows 11 req/min — stay just under it with a rolling window. */
+const FIRECRAWL_MAX_PER_MIN = 10;
 
 function parseEnvFile(contents: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -175,14 +182,16 @@ function parseEnvFile(contents: string): Record<string, string> {
 /**
  * Convex functions don't read the Next.js `.env.local` on their own, so the key
  * is resolved from the Convex environment first (`npx convex env set
- * WEBCLAW_API_KEY ...`) and only then falls back to the local `.env.local`.
+ * FIRECRAWL_API_KEY fc_...`) and only then falls back to the local `.env.local`.
  *
  * Returns `null` instead of throwing: a missing key only means the paid
  * provider is unavailable, and the crawler has a built-in scraper that needs
  * no key at all.
  */
 function getApiKey(): string | null {
-  const fromEnv = process.env.WEBCLAW_API_KEY?.trim();
+  const fromEnv =
+    process.env.FIRECRAWL_API_KEY?.trim() ||
+    process.env.WEBCLAW_API_KEY?.trim();
   if (fromEnv) return fromEnv;
 
   const candidates = [
@@ -194,8 +203,10 @@ function getApiKey(): string | null {
 
   for (const file of candidates) {
     try {
-      const value = parseEnvFile(readFileSync(file, "utf-8")).WEBCLAW_API_KEY;
-      if (value?.trim()) return value.trim();
+      const parsed = parseEnvFile(readFileSync(file, "utf-8"));
+      const value =
+        parsed.FIRECRAWL_API_KEY?.trim() || parsed.WEBCLAW_API_KEY?.trim();
+      if (value) return value;
     } catch {
       // File doesn't exist / isn't readable — try the next candidate.
     }
@@ -263,8 +274,55 @@ const BAD_TARGET_HOSTS = new Set([
   "www.producthunt.com",
 ]);
 const BAD_TARGET_PATH =
-  /\/(legal|terms(-of-use)?|privacy|cookies|imprint|signin|sign-in|login|log-in|signup|sign-up|oauth|auth|error|404|not-found)(\/|$|[?#])/i;
+  /\/(legal|terms(-of-use)?|privacy|cookies|imprint|signin|sign-in|login|log-in|signup|sign-up|oauth|auth|error|404|not-found|opt-out|unsubscribe|status)(\/|$|[?#])/i;
 const BAD_TARGET_QUERY = /(authError|oauth|[?&]error=)/i;
+
+/**
+ * Corporate subdomains that are never the showcased site itself: status
+ * pages, job boards, newsrooms, help centres, checkout funnels. Galleries
+ * link to them alongside the real card links.
+ */
+const BAD_SUBDOMAINS = new Set([
+  "status",
+  "jobs",
+  "careers",
+  "newsroom",
+  "engineering",
+  "developers",
+  "docs",
+  "support",
+  "help",
+  "forum",
+  "community",
+  "brand",
+  "checkout",
+  "ambassadors",
+  "contributor",
+  "contributors",
+  "trust",
+  "partners",
+  "affiliates",
+  "investors",
+  "press",
+]);
+
+/** Tracking junk (`utm_*`, `gclid`, …) that only makes card URLs ugly. */
+const TRACKING_PARAM =
+  /^(utm_[a-z]+|mkcid|mkrid|srsltid|ref|ref_|gclid|fbclid|mc_cid|mc_eid|cmpid|campaign)$/i;
+
+/** Removes tracking parameters so the published card URL is the clean one. */
+function stripTrackingParams(url: string): string {
+  try {
+    const parsed = new URL(url);
+    for (const key of [...parsed.searchParams.keys()]) {
+      if (TRACKING_PARAM.test(key)) parsed.searchParams.delete(key);
+    }
+    parsed.hash = "";
+    return parsed.toString();
+  } catch {
+    return url;
+  }
+}
 
 /**
  * Social / CDN hosts that show up in gallery navigation. They are never a
@@ -297,6 +355,15 @@ function badTargetReason(url: string): string | null {
     const host = parsed.hostname.toLowerCase();
     if (BAD_TARGET_HOSTS.has(host)) return `link goes to ${host}, not the site itself`;
     if (NON_SITE_HOSTS.has(host)) return `link goes to ${host}, not a site`;
+    // status.squarespace.com, jobs.magnific.com, checkout-entrova… — the
+    // corporate subdomain is never the site a gallery is showcasing.
+    const label = host.replace(/^www\./, "").split(".")[0];
+    if (
+      BAD_SUBDOMAINS.has(label) ||
+      [...BAD_SUBDOMAINS].some((bad) => label.startsWith(`${bad}-`))
+    ) {
+      return `link goes to the ${label} subdomain, not the site itself`;
+    }
     if (BAD_TARGET_PATH.test(parsed.pathname)) {
       return `link lands on a non-site page (${parsed.pathname})`;
     }
@@ -360,14 +427,29 @@ type ScrapedPage = {
   title?: string;
   description?: string;
   image?: string;
-  provider: "webclaw" | "fallback";
+  provider: "firecrawl" | "fallback";
 };
 
+/** A scrape attempt: the page, or the reason there isn't one. */
+type ScrapeOutcome = { page: ScrapedPage | null; reason?: string };
+
+/** Error raised by the Firecrawl HTTP API. */
+class FirecrawlError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+  constructor(message: string, status: number, code: string | null = null) {
+    super(message);
+    this.name = "FirecrawlError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
 /**
- * Classifies a Webclaw failure.
+ * Classifies a Firecrawl failure.
  *
- * `blocked` means "stop calling the provider for this run": the subscription
- * is inactive, the key is wrong, or the account is out of credits. Those are
+ * `blocked` means "stop calling the provider for this run": the key is wrong,
+ * the account is out of credits, or the API rejected us outright. Those are
  * account-level problems — retrying the other 70 seeds only wastes time, and
  * is exactly what made the crawler look alive while producing nothing.
  */
@@ -377,105 +459,196 @@ function classifyProviderError(error: unknown): {
   blocked: boolean;
 } {
   const message = error instanceof Error ? error.message : String(error);
-  const status = (error as { status?: number })?.status;
+  const status =
+    error instanceof FirecrawlError
+      ? error.status
+      : (error as { status?: number })?.status;
 
-  if (error instanceof AuthenticationError || status === 401) {
+  if (status === 401) {
     return { status: "auth_failed", message, blocked: true };
   }
-  if (error instanceof CreditLimitError || status === 402) {
-    return {
-      status: /subscription/i.test(message)
-        ? "subscription_inactive"
-        : "credits_exhausted",
-      message,
-      blocked: true,
-    };
+  if (status === 402) {
+    return { status: "credits_exhausted", message, blocked: true };
   }
-  if (error instanceof ScopeError || status === 403) {
-    return {
-      status: /subscription/i.test(message)
-        ? "subscription_inactive"
-        : "auth_failed",
-      message,
-      blocked: true,
-    };
+  if (status === 403) {
+    // Firecrawl also 403s individual sites it refuses to scrape ("we do not
+    // support this site") — that is a per-page problem, not an account one.
+    // Only an account-level code (terms, subscription) disables the provider;
+    // anything else falls back for just this page.
+    const accountLevel =
+      /subscription|plan|terms_required|third_party_data/i.test(message);
+    return accountLevel
+      ? { status: "subscription_inactive", message, blocked: true }
+      : { status: "unknown", message, blocked: false };
   }
-  if (error instanceof RateLimitError || status === 429) {
-    return { status: "rate_limited", message, blocked: true };
+  if (status === 429) {
+    // Rate limits reset within a minute — transient, so the provider stays
+    // enabled and only this page falls back to the built-in scraper.
+    return { status: "rate_limited", message, blocked: false };
   }
   return { status: "unknown", message, blocked: false };
 }
 
 /**
- * Scrapes pages with the paid provider when it works and with the built-in
- * scraper when it does not.
+ * Scrapes pages with the paid provider (Firecrawl) when it works and with
+ * the built-in scraper when it does not.
  *
  * The provider is only disabled for the rest of the run after an
  * account-level failure, so one flaky page never takes the whole pipeline
- * down — but a dead subscription stops the run from burning 70 more calls
+ * down — but a dead key stops the run from burning 70 more calls
  * against an API that will refuse every one of them.
  */
 class Scraper {
-  private client: Webclaw | null;
+  private apiKey: string | null;
   private providerBlocked = false;
   providerStatus: ProviderStatus = "unknown";
   providerMessage: string | null = null;
-  private readonly modes = new Set<"webclaw" | "fallback">();
+  private readonly modes = new Set<"firecrawl" | "fallback">();
+  /** Timestamps of recent Firecrawl calls, for the per-minute rate window. */
+  private readonly recentCalls: number[] = [];
 
   constructor(apiKey: string | null) {
     if (apiKey) {
-      this.client = new Webclaw({ apiKey, timeout: SCRAPE_TIMEOUT_MS });
+      this.apiKey = apiKey;
       this.providerStatus = "ok";
     } else {
-      this.client = null;
+      this.apiKey = null;
       this.providerStatus = "no_api_key";
       this.providerMessage =
-        "WEBCLAW_API_KEY is not set — using the built-in scraper.";
+        "FIRECRAWL_API_KEY is not set — using the built-in scraper.";
     }
   }
 
-  get mode(): "webclaw" | "fallback" | "mixed" {
+  get mode(): "firecrawl" | "fallback" | "mixed" {
     if (this.modes.size > 1) return "mixed";
-    if (this.modes.has("webclaw")) return "webclaw";
+    if (this.modes.has("firecrawl")) return "firecrawl";
     if (this.modes.has("fallback")) return "fallback";
     return "fallback";
   }
 
-  async scrape(url: string, kind: "seed" | "meta"): Promise<ScrapedPage | null> {
-    if (this.client && !this.providerBlocked) {
-      try {
-        return await this.webclawScrape(url, kind);
-      } catch (error) {
-        const classified = classifyProviderError(error);
-        if (classified.blocked) {
-          this.providerBlocked = true;
-          this.providerStatus = classified.status;
-          this.providerMessage = classified.message;
+  /**
+   * True while the paid provider can still be used. When it is gone the
+   * built-in scraper takes over — and because it costs nothing but an HTTP
+   * request, the crawl is no longer capped by a credit budget.
+   */
+  get providerAvailable(): boolean {
+    return this.apiKey !== null && !this.providerBlocked;
+  }
+
+  async scrape(
+    url: string,
+    kind: "seed" | "meta",
+    deadline?: number,
+  ): Promise<ScrapeOutcome> {
+    if (this.apiKey && !this.providerBlocked) {
+      const reserved = await this.waitForRateSlot(deadline);
+      if (reserved) {
+        try {
+          return { page: await this.firecrawlScrape(url, kind) };
+        } catch (error) {
+          const classified = classifyProviderError(error);
+          if (classified.blocked) {
+            this.providerBlocked = true;
+            this.providerStatus = classified.status;
+            this.providerMessage = classified.message;
+          } else if (classified.status === "rate_limited") {
+            // Surface the limit on the dashboard without disabling the provider.
+            this.providerStatus = "rate_limited";
+            this.providerMessage = classified.message;
+          }
+          // Fall through: the built-in scraper handles this page (and the rest
+          // of the run when the provider is dead).
         }
-        // Fall through: the built-in scraper handles this page (and the rest
-        // of the run when the provider is dead).
       }
     }
     return await this.fallbackScrape(url, kind);
   }
 
-  private async webclawScrape(
+  /**
+   * Spaces Firecrawl calls so the run never exceeds the plan's per-minute
+   * request limit. Waiting here is cheaper than being 429'd: a rejected call
+   * still costs time, and the built-in fallback for that page would have to
+   * fight the same bot walls the paid provider exists to get past.
+   *
+   * Returns false when the wait would overrun `deadline` — the caller then
+   * uses the built-in scraper instead of burning the run's time budget.
+   */
+  private async waitForRateSlot(deadline?: number): Promise<boolean> {
+    while (true) {
+      const now = Date.now();
+      while (
+        this.recentCalls.length > 0 &&
+        now - this.recentCalls[0] >= 60_000
+      ) {
+        this.recentCalls.shift();
+      }
+      if (this.recentCalls.length < FIRECRAWL_MAX_PER_MIN) break;
+      const waitMs = Math.max(
+        250,
+        60_000 - (now - this.recentCalls[0]) + 250,
+      );
+      if (deadline !== undefined && now + waitMs > deadline) return false;
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+    }
+    this.recentCalls.push(Date.now());
+    return true;
+  }
+
+  private async firecrawlScrape(
     url: string,
     kind: "seed" | "meta",
   ): Promise<ScrapedPage> {
-    const result = await this.client!.scrape({
-      url,
-      formats: kind === "seed" ? ["markdown"] : ["text"],
-      only_main_content: kind === "meta",
+    const res = await fetch(FIRECRAWL_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${this.apiKey}`,
+      },
+      body: JSON.stringify({
+        url,
+        // Seeds need every outbound link on the page (nav cards included);
+        // meta scrapes only need the page's own metadata.
+        formats: kind === "seed" ? ["markdown", "links"] : ["markdown"],
+        onlyMainContent: kind === "meta",
+        timeout: 30_000,
+      }),
+      signal: AbortSignal.timeout(FIRECRAWL_TIMEOUT_MS),
     });
 
-    const metadata = (result.metadata ?? {}) as Record<string, unknown>;
-    const markdown =
-      (result as { markdown?: string; text?: string }).markdown ??
-      (result as { text?: string }).text ??
-      "";
+    let payload: {
+      success?: boolean;
+      error?: string;
+      code?: string;
+      data?: {
+        markdown?: string;
+        links?: string[];
+        metadata?: Record<string, unknown>;
+      };
+    };
+    try {
+      payload = (await res.json()) as typeof payload;
+    } catch {
+      throw new FirecrawlError(
+        `Firecrawl returned a non-JSON response (HTTP ${res.status})`,
+        res.status,
+      );
+    }
 
-    this.modes.add("webclaw");
+    if (!res.ok || payload.success === false) {
+      throw new FirecrawlError(
+        payload.error ?? `Firecrawl request failed (HTTP ${res.status})`,
+        res.status,
+        payload.code ?? null,
+      );
+    }
+
+    const data = payload.data;
+    if (!data) {
+      throw new FirecrawlError("Firecrawl returned no data", res.status);
+    }
+
+    const metadata = (data.metadata ?? {}) as Record<string, unknown>;
+    this.modes.add("firecrawl");
 
     const title =
       typeof metadata.title === "string" && metadata.title.trim()
@@ -486,38 +659,60 @@ class Scraper {
         ? metadata.description
         : undefined;
     const image =
-      typeof metadata.image === "string" && metadata.image.startsWith("http")
-        ? metadata.image
+      typeof metadata.ogImage === "string" && metadata.ogImage.startsWith("http")
+        ? metadata.ogImage
         : typeof metadata.og_image === "string" &&
             metadata.og_image.startsWith("http")
           ? metadata.og_image
           : undefined;
 
+    const markdown = data.markdown ?? "";
+    const nativeLinks = Array.isArray(data.links) ? data.links : [];
+    const links =
+      kind === "seed"
+        ? [
+            ...new Set([
+              ...nativeLinks.map((link) => {
+                try {
+                  return new URL(link, url).toString();
+                } catch {
+                  return link;
+                }
+              }),
+              ...extractLinks(markdown, url),
+            ]),
+          ]
+        : [];
+
     return {
-      links: kind === "seed" ? extractLinks(markdown, url) : [],
+      links,
       title,
       description,
       image,
-      provider: "webclaw",
+      provider: "firecrawl",
     };
   }
 
   private async fallbackScrape(
     url: string,
     kind: "seed" | "meta",
-  ): Promise<ScrapedPage | null> {
+  ): Promise<ScrapeOutcome> {
     const page = await fetchPage(url, { timeoutMs: SCRAPE_TIMEOUT_MS });
-    if (!page.ok || !page.html) return null;
+    if (!page.ok || !page.html) {
+      return { page: null, reason: page.reason ?? "no readable content" };
+    }
 
     this.modes.add("fallback");
 
     const meta = extractPageMeta(page.html, page.url);
     return {
-      links: kind === "seed" ? extractOutboundLinks(page.html, page.url) : [],
-      title: meta.title,
-      description: meta.description,
-      image: meta.image,
-      provider: "fallback",
+      page: {
+        links: kind === "seed" ? extractOutboundLinks(page.html, page.url) : [],
+        title: meta.title,
+        description: meta.description,
+        image: meta.image,
+        provider: "fallback",
+      },
     };
   }
 }
@@ -721,6 +916,10 @@ async function performCrawl(
 
 async function crawlAndSave(ctx: ActionCtx): Promise<CrawlResult> {
   const deadline = Date.now() + RUN_BUDGET_MS;
+  // Phase 1 must yield before the reserve so phase 2 (which publishes) always
+  // gets its share of the budget — even when Firecrawl's rate limit slows
+  // discovery to ~10 requests/minute.
+  const phase1Deadline = deadline - PHASE2_RESERVE_MS;
   const scraper = new Scraper(getApiKey());
 
   const { skipUrls } = await ctx.runQuery(internal.crawlerQueries.getCrawlState, {});
@@ -740,12 +939,17 @@ async function crawlAndSave(ctx: ActionCtx): Promise<CrawlResult> {
   // sites after Oct 2.)
   // Each candidate remembers which seed linked it, so the grid can interleave
   // sites by their originating gallery instead of lumping every crawl in one
-  // "webclaw" bucket.
+  // "firecrawl" bucket.
   const dayIndex = Math.floor(Date.now() / 86_400_000);
-  const seeds = rotatingSeeds(SEEDS, MAX_SEEDS_PER_RUN, dayIndex);
+  // With the paid provider we stay inside a credit budget and rotate through
+  // the seed list. Without it the built-in scraper costs nothing but an HTTP
+  // request, so every seed is fair game.
+  const seeds = scraper.providerAvailable
+    ? rotatingSeeds(SEEDS, MAX_SEEDS_PER_RUN, dayIndex)
+    : SEEDS;
 
   await mapWithConcurrency(seeds, SEED_CONCURRENCY, async (seed) => {
-    if (Date.now() > deadline) {
+    if (Date.now() > phase1Deadline) {
       partial = true;
       return;
     }
@@ -756,11 +960,12 @@ async function crawlAndSave(ctx: ActionCtx): Promise<CrawlResult> {
       return;
     }
 
-    const page = await scraper.scrape(seed, "seed");
-    if (!page) {
-      failed.push(`${seed}: no readable content returned`);
+    const outcome = await scraper.scrape(seed, "seed", phase1Deadline);
+    if (!outcome.page) {
+      failed.push(`${seed}: ${outcome.reason ?? "no readable content returned"}`);
       return;
     }
+    const page = outcome.page;
 
     const external: string[] = [];
     const detailPages: string[] = [];
@@ -786,13 +991,13 @@ async function crawlAndSave(ctx: ActionCtx): Promise<CrawlResult> {
     // Second hop: galleries often link to their own detail page, which is
     // where the actual site lives. Follow a couple of those per seed.
     for (const detail of detailPages.slice(0, MAX_DETAIL_HOPS_PER_SEED)) {
-      if (Date.now() > deadline) {
+      if (Date.now() > phase1Deadline) {
         partial = true;
         break;
       }
-      const detailPage = await scraper.scrape(detail, "seed");
-      if (!detailPage) continue;
-      for (const link of detailPage.links) {
+      const detailOutcome = await scraper.scrape(detail, "seed", phase1Deadline);
+      if (!detailOutcome.page) continue;
+      for (const link of detailOutcome.page.links) {
         const host = hostOf(link);
         if (!host || seedHosts.has(host)) continue;
         if (badTargetReason(link)) continue;
@@ -822,11 +1027,15 @@ async function crawlAndSave(ctx: ActionCtx): Promise<CrawlResult> {
 
   const flush = async (): Promise<void> => {
     if (batch.length === 0) return;
+    // Swap the buffer out *before* awaiting the write: another worker can
+    // push into `batch` while the mutation is in flight, and clearing it
+    // afterwards would throw those sites away.
+    const pending = batch;
+    batch = [];
     const saved = await ctx.runMutation(internal.crawlerQueries.saveCrawledSites, {
-      sites: batch,
+      sites: pending,
     });
     inserted.push(...saved);
-    batch = [];
   };
 
   await mapWithConcurrency(ordered, CANDIDATE_CONCURRENCY, async (candidate) => {
@@ -846,8 +1055,9 @@ async function crawlAndSave(ctx: ActionCtx): Promise<CrawlResult> {
     // Publish the post-redirect address, not a stale intermediate. If the
     // redirect lands on a login/legal/error page (or a blocked intermediary
     // like accounts.google.com), drop the site instead of confusing users.
-    const publishUrl =
-      probe.finalUrl && probe.finalUrl.startsWith("http") ? probe.finalUrl : url;
+    const publishUrl = stripTrackingParams(
+      probe.finalUrl && probe.finalUrl.startsWith("http") ? probe.finalUrl : url,
+    );
     const badReason = badTargetReason(publishUrl);
     if (badReason) {
       failed.push(`${url}: skipped, ${badReason}`);
@@ -861,11 +1071,12 @@ async function crawlAndSave(ctx: ActionCtx): Promise<CrawlResult> {
     }
     collected.add(publishKey);
 
-    const page = await scraper.scrape(publishUrl, "meta");
-    if (!page) {
-      failed.push(`${url}: no readable content returned`);
+    const outcome = await scraper.scrape(publishUrl, "meta", deadline);
+    if (!outcome.page) {
+      failed.push(`${url}: ${outcome.reason ?? "no readable content returned"}`);
       return;
     }
+    const page = outcome.page;
 
     const host = new URL(publishUrl).hostname;
     const title = page.title?.trim() ? page.title.slice(0, 200) : host;
@@ -952,11 +1163,14 @@ function reasonText(failures: string[]): string {
 /**
  * Public crawl actions accept either an admin session (dashboard button) or a
  * shared secret (CLI / external automation). The secret is `CRAWL_SECRET` when
- * set, otherwise `WEBCLAW_API_KEY`.
+ * set, otherwise the Firecrawl API key.
  */
 async function authorize(ctx: ActionCtx, secret?: string): Promise<void> {
   const expected = (
-    process.env.CRAWL_SECRET?.trim() || process.env.WEBCLAW_API_KEY?.trim() || ""
+    process.env.CRAWL_SECRET?.trim() ||
+    process.env.FIRECRAWL_API_KEY?.trim() ||
+    process.env.WEBCLAW_API_KEY?.trim() ||
+    ""
   ).trim();
 
   if (secret && expected && secret === expected) return;
@@ -988,6 +1202,38 @@ export const crawlScheduled = internalAction({
   handler: async (ctx): Promise<CrawlResult> => await performCrawl(ctx, "cron"),
 });
 
+/**
+ * Self-healing retry.
+ *
+ * A crawl counts as fresh when it published at least one site. When the last
+ * successful run is stale this fires a new one — so a pipeline that broke
+ * (expired provider, network outage, a site that changed shape) recovers on
+ * its own instead of waiting for the next daily cron. Runs that already
+ * succeeded are never repeated, and a failed attempt is left alone for a few
+ * hours so a broken provider can't turn into a request flood.
+ */
+const FRESH_SUCCESS_MS = 20 * 60 * 60_000;
+const RECENT_ATTEMPT_MS = 11 * 60 * 60_000;
+
+export const crawlIfStale = internalAction({
+  args: {},
+  handler: async (ctx): Promise<CrawlResult | { skipped: string }> => {
+    const health = await ctx.runQuery(internal.crawlerQueries.getCrawlHealth, {});
+    const now = Date.now();
+    const lastSuccess = health?.lastSuccessAt ?? 0;
+    const lastAttempt = health?.lastAttemptAt ?? 0;
+
+    if (now - lastSuccess < FRESH_SUCCESS_MS) {
+      return { skipped: "the last crawl produced fresh projects" };
+    }
+    if (now - lastAttempt < RECENT_ATTEMPT_MS) {
+      return { skipped: "a crawl attempt already ran recently" };
+    }
+
+    return await performCrawl(ctx, "cron");
+  },
+});
+
 /** Target of the `POST /crawl` HTTP route (token checked at the HTTP layer). */
 export const crawlFromHttp = internalAction({
   args: {},
@@ -999,22 +1245,39 @@ export const crawlFromHttp = internalAction({
  * cards with neither an og:image nor a stored capture get a landing-page
  * screenshot. Safe to re-run:
  * `npx convex run crawler:auditCrawledSites '{"secret":"..."}'`
+ * or `node scripts/crawl.mjs --audit`
  */
 export const auditCrawledSites = action({
   args: { secret: v.optional(v.string()) },
   handler: async (
     ctx,
     { secret },
-  ): Promise<{ checked: number; removed: string[]; captured: string[] }> => {
+  ): Promise<{
+    checked: number;
+    removed: string[];
+    captured: string[];
+    partial: boolean;
+  }> => {
     await authorize(ctx, secret);
 
+    const deadline = Date.now() + RUN_BUDGET_MS;
     const stored = await ctx.runQuery(internal.crawlerQueries.allCrawledSites, {});
     const knownKeys = new Set(stored.map((site) => canonicalUrl(site.url)));
     const droppedKeys = new Set<string>();
     const removed: string[] = [];
     const captured: string[] = [];
+    let partial = false;
 
-    for (const site of stored) {
+    // Screenshots are the slowest part of the audit (up to 45s each), so
+    // they are capped and only attempted while there is budget left.
+    let capturesLeft = 40;
+
+    await mapWithConcurrency(stored, AUDIT_CONCURRENCY, async (site) => {
+      if (Date.now() > deadline) {
+        partial = true;
+        return;
+      }
+
       const siteKey = canonicalUrl(site.url);
 
       // Stored URL itself is a junk link (legal page, OAuth bounce, badge) —
@@ -1024,7 +1287,7 @@ export const auditCrawledSites = action({
         await ctx.runMutation(internal.crawlerQueries.deleteCrawledSite, { id: site._id });
         droppedKeys.add(siteKey);
         removed.push(`${site.url} (${ownBadReason})`);
-        continue;
+        return;
       }
 
       const probe = await probeReachable(site.url);
@@ -1033,7 +1296,7 @@ export const auditCrawledSites = action({
         await ctx.runMutation(internal.crawlerQueries.deleteCrawledSite, { id: site._id });
         droppedKeys.add(siteKey);
         removed.push(`${site.url} (${probe.reason})`);
-        continue;
+        return;
       }
 
       // Redirects/landing page is a junk target (e.g. terms-of-use, Google
@@ -1046,7 +1309,7 @@ export const auditCrawledSites = action({
         await ctx.runMutation(internal.crawlerQueries.deleteCrawledSite, { id: site._id });
         droppedKeys.add(siteKey);
         removed.push(`${site.url} (redirects to: ${landingBadReason})`);
-        continue;
+        return;
       }
 
       // Same URL, different door: this row only redirects to a gallery we
@@ -1060,12 +1323,14 @@ export const auditCrawledSites = action({
         await ctx.runMutation(internal.crawlerQueries.deleteCrawledSite, { id: site._id });
         droppedKeys.add(siteKey);
         removed.push(`${site.url} redirects to ${landingKey} (already listed)`);
-        continue;
+        return;
       }
 
-      if (site.image || site.imageStorageId) continue;
+      if (site.image || site.imageStorageId) return;
+      if (capturesLeft <= 0 || Date.now() > deadline - 90_000) return;
+      capturesLeft -= 1;
 
-      const storageId = await storeScreenshot(ctx, site.url, Date.now() + 120_000);
+      const storageId = await storeScreenshot(ctx, site.url, deadline);
       if (storageId) {
         await ctx.runMutation(internal.crawlerQueries.setCrawledImageStorage, {
           id: site._id,
@@ -1073,8 +1338,8 @@ export const auditCrawledSites = action({
         });
         captured.push(site.url);
       }
-    }
+    });
 
-    return { checked: stored.length, removed, captured };
+    return { checked: stored.length, removed, captured, partial };
   },
 });

@@ -3,7 +3,6 @@
 import {
 	useEffect,
 	useMemo,
-	useRef,
 	useState,
 	type ReactNode,
 } from "react";
@@ -12,7 +11,7 @@ import {
 	BounceSidebar,
 	type BounceSidebarItem,
 } from "@/components/ui/bounce-sidebar";
-import { play } from "cuelume";
+import { bind } from "cuelume";
 
 const ACCENT = "var(--docs-nav-accent)";
 
@@ -48,23 +47,9 @@ export function DocsContent() {
 	const [activeId, setActiveId] = useState<string>(sectionIds[0]);
 	const activeIndex = useMemo(() => itemIndexFor(activeId), [activeId]);
 
-	// Soft click each time the travelling dot settles on a new topic.
-	// Armed slightly after mount so a hash landing on load stays silent.
-	const soundArmedAt = useRef(0);
-	const lastSoundAt = useRef(0);
-
-	useEffect(() => {
-		soundArmedAt.current = Date.now() + 600;
-	}, []);
-
-	useEffect(() => {
-		const now = Date.now();
-		if (now < soundArmedAt.current) return;
-		if (now - lastSoundAt.current < 140) return;
-		lastSoundAt.current = now;
-		// The dot hopping to another topic is a document navigation, not a click.
-		play("navigate", { emphasis: "subtle" });
-	}, [activeId]);
+	// Sound is played only on explicit tab clicks via cuelume data attributes,
+	// not on scroll-spy active section changes.
+	useEffect(() => bind(), []);
 
 	useEffect(() => {
 		let frame = 0;
@@ -705,12 +690,15 @@ const steps: { number: string; title: string; body: string }[] = [
 
 const planRows: { label: string; hobby: string; pro: string; scale: string }[] =
 	[
-		{ label: "Price", hobby: "$0", pro: "$9 / 1,449 Birr", scale: "$29 / 4,669 Birr" },
-		{ label: "Chat tokens per 30 days", hobby: "100,000", pro: "1,000,000", scale: "5,000,000" },
-		{ label: "Saved ideas", hobby: "10", pro: "15", scale: "Unlimited" },
-		{ label: "Project submissions / month", hobby: "1", pro: "5", scale: "15" },
-		{ label: "Idea spins per day", hobby: "3", pro: "7", scale: "Unlimited" },
-		{ label: "CSV export", hobby: "no", pro: "no", scale: "yes" },
+		{ label: "Price", hobby: "$0", pro: "$4 / 649 Birr", scale: "$9 / 1,449 Birr" },
+		{ label: "Platform AI tokens / 30 days", hobby: "5,000", pro: "10,000", scale: "60,000" },
+		{ label: "Platform design.md generations / month", hobby: "no", pro: "3", scale: "10" },
+		{ label: "design.md library", hobby: "yes", pro: "yes", scale: "yes" },
+		{ label: "Bring your own AI key", hobby: "yes", pro: "yes", scale: "yes" },
+		{ label: "Saved ideas", hobby: "15", pro: "50", scale: "Unlimited" },
+		{ label: "Project submissions / month", hobby: "2", pro: "10", scale: "30" },
+		{ label: "Idea spins per day", hobby: "5", pro: "15", scale: "Unlimited" },
+		{ label: "CSV export", hobby: "no", pro: "yes", scale: "yes" },
 		{ label: "Extra team seats", hobby: "no", pro: "no", scale: "3" },
 		{ label: "Priority support", hobby: "no", pro: "yes", scale: "yes" },
 	];

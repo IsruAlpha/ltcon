@@ -550,15 +550,15 @@ const PROVIDER_LABEL: Record<string, string> = {
 
 const PROVIDER_HINT: Record<string, string> = {
   subscription_inactive:
-    "The Webclaw subscription for this API key is not active. Renew it at webclaw.io/pricing — the crawler keeps running on its built-in scraper until you do.",
+    "The Firecrawl plan for this API key is not active. Renew it at firecrawl.dev — the crawler keeps running on its built-in scraper until you do.",
   credits_exhausted:
-    "The Webclaw account is out of credits. Top it up at webclaw.io/pricing — the crawler keeps running on its built-in scraper until you do.",
+    "The Firecrawl account is out of credits. Top it up at firecrawl.dev — the crawler keeps running on its built-in scraper until you do.",
   auth_failed:
-    "The Webclaw API key was rejected. Check WEBCLAW_API_KEY in the Convex environment (`npx convex env set WEBCLAW_API_KEY wc_...`).",
+    "The Firecrawl API key was rejected. Check FIRECRAWL_API_KEY in the Convex environment (`npx convex env set FIRECRAWL_API_KEY fc_...`).",
   rate_limited:
-    "Webclaw rate-limited the crawler. It fell back to the built-in scraper for this run.",
+    "Firecrawl rate-limited the crawler. It fell back to the built-in scraper for this run.",
   no_api_key:
-    "WEBCLAW_API_KEY is not set in the Convex environment. The crawler is running on its built-in scraper.",
+    "FIRECRAWL_API_KEY is not set in the Convex environment. The crawler is running on its built-in scraper.",
 };
 
 function formatWhen(timestamp: number): string {
@@ -617,10 +617,10 @@ function CrawlerPanel({
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-sm font-medium">
             <GlobeIcon className="size-4" />
-            Webclaw crawler
+            Firecrawl crawler
           </h2>
           <p className="mt-1 max-w-xl text-xs text-muted-foreground">
-            Scrapes design galleries through the Webclaw API and adds fresh sites to
+            Scrapes design galleries through the Firecrawl API and adds fresh sites to
             the Projects grid. Scheduled daily at 03:00 UTC — this button runs it now.
           </p>
           {runError && (
@@ -662,6 +662,22 @@ function CrawlerPanel({
               Last successful crawl: {formatWhen(health.lastSuccessAt)}
             </p>
           )}
+        </div>
+      )}
+
+      {/* The built-in scraper keeps the grid growing even when the paid
+          provider is dead — but the provider still needs attention. */}
+      {!unhealthy && providerStatus !== "ok" && providerStatus !== "unknown" && (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/5 p-4">
+          <p className="flex items-center gap-1.5 text-xs font-medium text-amber-600">
+            <AlertTriangleIcon className="size-3.5" />
+            Scraper API needs attention — {PROVIDER_LABEL[providerStatus]}
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            {PROVIDER_HINT[providerStatus] ??
+              "The paid scraping provider is not available."}{" "}
+            {health?.providerMessage ? `Provider said: ${health.providerMessage}` : ""}
+          </p>
         </div>
       )}
 
@@ -715,9 +731,9 @@ function CrawlerPanel({
             Errors from the last run
           </p>
           <ul className="mt-2 flex flex-col gap-1">
-            {lastErrors.map((error) => (
+            {lastErrors.map((error, index) => (
               <li
-                key={error}
+                key={`${index}-${error}`}
                 className="break-words font-mono text-[11px] text-muted-foreground"
               >
                 {error}

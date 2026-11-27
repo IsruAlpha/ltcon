@@ -3,7 +3,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
 import Link from "next/link";
 import { motion, useAnimate } from "motion/react";
-import { arc } from "motion";
 import { cn } from "@/lib/utils";
 
 const MotionLink = motion.create(Link);
@@ -107,16 +106,10 @@ export function BounceSidebar({
     prevY.current = toY;
     if (delta === 0) return;
 
-    const distance = Math.abs(delta);
-    const path = arc({
-      strength: Math.min(0.8, 14 / distance),
-      direction: delta > 0 ? "ccw" : "cw",
-    });
-
     animate(
       dot.current,
       { x: 0, y: toY },
-      { duration: 0.25, ease: "easeOut", path },
+      { duration: 0.22, ease: [0.25, 0.1, 0.25, 1] },
     );
   }, [activeIndex, animate, dot, dotSize]);
 
@@ -181,6 +174,7 @@ export function BounceSidebar({
               <MotionLink
                 href={href}
                 data-slot="bounce-sidebar-item"
+                data-cuelume-select=""
                 data-active={isActive}
                 onClick={() => select(index)}
                 className={itemClassName}
@@ -191,6 +185,7 @@ export function BounceSidebar({
               <motion.button
                 type="button"
                 data-slot="bounce-sidebar-item"
+                data-cuelume-select=""
                 data-active={isActive}
                 onClick={() => select(index)}
                 className={itemClassName}

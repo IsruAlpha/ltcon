@@ -138,6 +138,7 @@
   display: flex;
   flex-direction: column;
   gap: 1rem;
+  min-width: 0;
   overflow: hidden;
 }
 
@@ -240,6 +241,8 @@
 .launch-kit__preview {
   background: color-mix(in oklab, var(--foreground) 2%, transparent);
   max-height: 70vh;
+  min-width: 0;
+  max-width: 100%;
   overflow: auto;
   padding: 1.5rem 1.25rem 2.5rem;
 }
@@ -307,7 +310,9 @@
   font-size: 0.875rem;
   line-height: 1.65;
   color: var(--foreground);
-  max-width: 52rem;
+  max-width: min(52rem, 100%);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .doc-preview__h1 {
@@ -379,6 +384,7 @@
 .doc-preview__table-wrap {
   border: 1px solid var(--lk-border);
   border-radius: var(--lk-radius);
+  max-width: 100%;
   overflow-x: auto;
   margin: 0 0 1rem;
 }
@@ -386,7 +392,8 @@
 .doc-preview__table {
   border-collapse: collapse;
   font-size: 0.8125rem;
-  width: 100%;
+  min-width: 100%;
+  width: max-content;
 }
 
 .doc-preview__table th {
@@ -417,6 +424,7 @@
     Menlo, monospace;
   font-size: 0.75rem;
   line-height: 1.6;
+  max-width: 100%;
   overflow-x: auto;
   padding: 0.9rem 1rem;
   margin: 0 0 1rem;
@@ -453,4 +461,150 @@
 .doc-preview a {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* ─── Phones ───────────────────────────────────────────────────────────────
+   The workspace has a lot of dense, document-shaped content. On a phone the
+   catalog, controls and preview get one clear column, readable type and
+   internal scrolling for tables/code instead of clipping the page. */
+@media (max-width: 640px) {
+  .launch-kit {
+    gap: 1rem;
+    padding-top: 0.5rem;
+  }
+
+  .launch-kit__catalog > section > div {
+    padding: 1.25rem 1rem 1.5rem;
+  }
+
+  .launch-kit__catalog h2 {
+    font-size: 1.55rem;
+  }
+
+  .launch-kit__generator-wrap {
+    border-radius: 0.85rem;
+    padding: 1.1rem;
+  }
+
+  .launch-kit__generator-wrap > button {
+    align-items: flex-start;
+  }
+
+  .launch-kit__generator-wrap > button > div {
+    min-width: 0;
+  }
+
+  .launch-kit__generator-wrap > button > svg {
+    flex: none;
+    margin-top: 0.15rem;
+  }
+
+  .launch-kit__idea-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .launch-kit__field {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .launch-kit__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .launch-kit__actions button {
+    width: 100%;
+  }
+
+  .launch-kit__usage,
+  .launch-kit__actions > a {
+    text-align: center;
+  }
+
+  .launch-kit__exhausted {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .launch-kit__exhausted > div {
+    display: flex;
+  }
+
+  .launch-kit__exhausted > div > a {
+    flex: 1;
+  }
+
+  .launch-kit__exhausted > div button {
+    width: 100%;
+  }
+
+  .launch-kit__result-head {
+    flex-direction: column;
+    padding: 1rem;
+  }
+
+  .launch-kit__result-actions {
+    width: 100%;
+  }
+
+  .launch-kit__result-actions button {
+    flex: 1;
+  }
+
+  .launch-kit__result-title {
+    overflow-wrap: anywhere;
+  }
+
+  .launch-kit__style-badge {
+    max-width: 100%;
+  }
+
+  .launch-kit__styles {
+    padding: 0 1rem;
+  }
+
+  .launch-kit__preview {
+    max-height: none;
+    padding: 1rem 1rem 1.75rem;
+  }
+
+  .launch-kit__history-item {
+    padding: 0.55rem 0.7rem;
+    font-size: 0.8125rem;
+  }
+
+  .doc-preview {
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  .doc-preview__h1 {
+    font-size: 1.25rem;
+  }
+
+  .doc-preview__h2 {
+    font-size: 1rem;
+    margin-top: 1.4rem;
+    padding-top: 1rem;
+  }
+
+  .doc-preview__h3 {
+    font-size: 0.9rem;
+  }
+
+  .doc-preview__table {
+    font-size: 0.75rem;
+  }
+
+  .doc-preview__table th,
+  .doc-preview__table td {
+    padding: 0.4rem 0.6rem;
+  }
+
+  .doc-preview__code {
+    font-size: 0.6875rem;
+    padding: 0.75rem 0.8rem;
+  }
 }

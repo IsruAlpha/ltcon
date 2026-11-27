@@ -2,8 +2,8 @@
  * Smoke test for the Launch Kit generation pipeline.
  *
  * Runs the two model calls the real route makes — pick a style, then write
- * the document — without touching Convex or the plan limits, so prompts can
- * be iterated on quickly.
+ * the document — using the same provider, reference budget and output cap,
+ * without touching Convex or the plan limits.
  *
  *   node --experimental-strip-types scripts/launch-kit-smoke.mjs
  *
@@ -28,26 +28,44 @@ for (const line of env.split("\n")) {
   if (match) process.env[match[1]] ??= match[2].trim();
 }
 
-const cleanapis = createOpenAICompatible({
-  name: "cleanapis",
-  baseURL: "https://cleanapis.com/v1",
-  apiKey: process.env.CLEANAPIS_API_KEY,
+const baseURL = process.env.AI_BASE_URL || "https://api.groq.com/openai/v1";
+const isGroq = baseURL.includes("groq.com");
+const client = createOpenAICompatible({
+  name: "ai",
+  baseURL,
+  apiKey: process.env.AI_API_KEY,
 });
-const modelName = process.env.DESIGN_MODEL || process.env.CLEANAPIS_MODEL;
+const modelName = process.env.AI_MODEL || "openai/gpt-oss-120b";
+const reasoningOptions = isGroq ? { ai: { reasoningEffort: "low" } } : undefined;
+const maxOutputTokens = isGroq ? 6_000 : 32_000;
+const maxReferenceChars = 5_000;
+
 console.log("model:", modelName);
+console.log("max output tokens:", maxOutputTokens);
 
 const idea = process.env.IDEA || "Build a SaaS platform for indie hackers.";
+
+function compactReference(text) {
+  if (text.length <= maxReferenceChars) return text;
+  const slice = text.slice(0, maxReferenceChars);
+  const cut = slice.lastIndexOf("\n## ");
+  const kept = cut > 0 ? slice.slice(0, cut) : slice;
+  return `${kept.trimEnd()}\n\n[Reference truncated to stay within the provider's request limit.]`;
+}
 
 // 1. Style pick
 let style = process.env.STYLE || null;
 let reason = "";
 
 if (!style) {
+  const prompt = buildPickerPrompt(idea, DESIGN_STYLES);
+  console.log("picker prompt chars:", prompt.length);
   const pick = await generateText({
-    model: cleanapis(modelName),
+    model: client(modelName),
     system: PICK_STYLE_SYSTEM,
-    prompt: buildPickerPrompt(idea, DESIGN_STYLES),
+    prompt,
     maxOutputTokens: 200,
+    providerOptions: reasoningOptions,
   });
   console.log("\n=== PICK ===");
   console.log(pick.text);
@@ -68,21 +86,22 @@ if (!style) {
 
 if (!style) style = "vercel";
 console.log("chosen style:", style);
+console.log("reason:", reason);
 
 const chosen = DESIGN_STYLES.find((s) => s.id === style);
-const reference = await readFile(
-  path.join(process.cwd(), "design-references", chosen.referenceFile),
-  "utf8",
+const reference = compactReference(
+  await readFile(path.join(process.cwd(), "design-references", chosen.referenceFile), "utf8"),
 );
 console.log("reference chars:", reference.length);
 
 // 2. Generation
 const started = Date.now();
 const generated = await generateText({
-  model: cleanapis(modelName),
+  model: client(modelName),
   system: DESIGN_SYSTEM,
   prompt: buildDesignPrompt(idea, chosen, reference),
-  maxOutputTokens: 32000,
+  maxOutputTokens,
+  providerOptions: reasoningOptions,
 });
 console.log("\n=== GENERATION ===");
 console.log("seconds:", ((Date.now() - started) / 1000).toFixed(1));

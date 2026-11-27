@@ -11,8 +11,6 @@ import {
   FileCodeIcon,
   LoaderCircleIcon,
   RefreshCwIcon,
-  SparklesIcon,
-  WandIcon,
   ChevronDownIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -61,6 +59,12 @@ export function LaunchKitView({
   const inFlightRef = useRef(false);
 
   const usingByokForLaunchKit = aiSettings?.configured && aiSettings.useForLaunchKit;
+  const noPlatformDocs = Boolean(
+    !usingByokForLaunchKit &&
+      usage &&
+      !usage.unlimited &&
+      usage.limit === 0,
+  );
   const exhausted =
     !usingByokForLaunchKit &&
     usage &&
@@ -151,9 +155,10 @@ export function LaunchKitView({
   const usageLabel = useMemo(() => {
     if (usingByokForLaunchKit) return "Using your API key for generation";
     if (!usage) return "";
+    if (noPlatformDocs) return "Platform generation isn't included on Hobby";
     if (usage.unlimited) return "Unlimited design documents";
     return `${usage.used} of ${usage.limit} design documents used`;
-  }, [usage, usingByokForLaunchKit]);
+  }, [usage, usingByokForLaunchKit, noPlatformDocs]);
 
   const history = useMemo(
     () => (kits ?? []).filter((kit) => kit.status === "ready"),
@@ -175,7 +180,7 @@ export function LaunchKitView({
           <div>
             <h2 className="text-lg font-medium">Generate a custom design.md</h2>
             <p className="text-sm text-muted-foreground mt-1">
-              Have a specific idea? Generate a tailored design system for it. Uses platform AI or your own key (your choice in Settings).
+              Have a specific idea? Generate a tailored design system for it. Use your own key on any plan, or platform AI on Pro and Scale (choose in Settings).
             </p>
           </div>
           <ChevronDownIcon className={`size-5 text-muted-foreground transition-transform ${showGenerator ? "rotate-180" : ""}`} />
@@ -222,13 +227,9 @@ export function LaunchKitView({
               <Button
                 onClick={() => void generate()}
                 disabled={generating || exhausted}
-                className="gap-2"
+                className={generating ? "gap-2" : undefined}
               >
-                {generating ? (
-                  <LoaderCircleIcon className="size-4 animate-spin" />
-                ) : (
-                  <WandIcon className="size-4" />
-                )}
+                {generating ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
                 {generating ? "Generating…" : result ? "Generate again" : "Generate design.md"}
               </Button>
 
@@ -247,7 +248,9 @@ export function LaunchKitView({
             {exhausted && (
               <div className="launch-kit__exhausted" role="status">
                 <p>
-                  You&apos;ve used your platform design documents for this period. Add your own API key in Settings to keep generating, or upgrade for more platform usage.
+                  {noPlatformDocs
+                    ? "Custom generation with platform AI is a Pro and Scale feature. Add your own API key to generate on Hobby, or upgrade for platform usage."
+                    : "You've used your platform design documents for this period. Add your own API key in Settings to keep generating, or upgrade for more platform usage."}
                 </p>
                 <div className="flex gap-2">
                   <Link href="/dashboard/settings">
@@ -255,7 +258,18 @@ export function LaunchKitView({
                   </Link>
                   <Link href="/pricing">
                     <Button size="sm" className="gap-1.5">
-                      <SparklesIcon className="size-3.5" />
+                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" className="size-3.5" aria-hidden="true">
+                        <g clipPath="url(#launch-kit-upgrade)">
+                          <path d="M20.1002 5.68938C21.6602 4.56938 22.4102 5.13938 21.7702 6.94938L17.7302 18.2594C17.5902 18.6594 17.1202 18.9894 16.7002 18.9894H7.3002C6.8802 18.9894 6.4102 18.6594 6.2702 18.2594L2.1302 6.66938C1.5402 5.00938 2.2302 4.49938 3.6502 5.51938L7.5502 8.30938C8.2002 8.75938 8.9402 8.52938 9.2202 7.79938L10.9802 3.10938C11.5402 1.60938 12.4702 1.60938 13.0302 3.10938L14.7902 7.79938C15.0702 8.52938 15.8102 8.75938 16.4502 8.30938L17.0802 7.85938" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                          <path d="M6.5 22H17.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                          <path d="M9.5 14H14.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </g>
+                        <defs>
+                          <clipPath id="launch-kit-upgrade">
+                            <rect width="24" height="24" fill="white" />
+                          </clipPath>
+                        </defs>
+                      </svg>
                       Upgrade
                     </Button>
                   </Link>

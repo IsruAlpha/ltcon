@@ -29,9 +29,8 @@ function toPost(item: (typeof designCatalog)[number]): BlogPost {
     featured: item.featured,
     siteUrl: item.siteUrl,
     designMd: item.designMd,
-    // Land-curated entries fall back to the reading time; Refero-inspired
-    // entries credit the source instead of repeating the author name.
-    sourceLabel: item.source === "refero" ? "Refero-inspired" : undefined,
+    // Keep labels library-like instead of blog-like.
+    sourceLabel: item.source === "refero" ? "Refero-inspired" : "Curated",
   };
 }
 

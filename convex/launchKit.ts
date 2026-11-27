@@ -131,6 +131,11 @@ export const beginGeneration = mutation({
     const usage = effectiveUsage(record);
 
     if (Number.isFinite(limit) && usage.used >= limit) {
+      if (limit === 0) {
+        throw new Error(
+          "Platform design documents aren't included on Hobby. Add your own API key in Settings, or upgrade to Pro or Scale."
+        );
+      }
       throw new Error(
         `You've used all ${limit} design documents on your plan. Upgrade to generate more.`
       );

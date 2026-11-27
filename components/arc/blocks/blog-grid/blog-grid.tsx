@@ -82,11 +82,14 @@ function AutoHeight({ changeKey, reduced, className, children }: { changeKey: st
 }
 
 function Meta({ post }: { post: BlogPost }) {
+  if (post.designMd) {
+    return <p className={styles.meta}><span>{post.category}</span><span aria-hidden="true">·</span><span>Design system</span></p>;
+  }
   return <p className={styles.meta}><span>{post.category}</span><span aria-hidden="true">·</span><time dateTime={post.date}>{formatDate(post.date)}</time></p>;
 }
 
 function Byline({ post }: { post: BlogPost }) {
-  const right = post.sourceLabel ?? `${post.readTime} min read`;
+  const right = post.sourceLabel ?? (post.designMd ? "design.md" : `${post.readTime} min read`);
   return <div className={styles.byline}>
     {post.author.avatar ? <img className={styles.avatar} src={post.author.avatar} alt="" width={24} height={24} loading="lazy" /> : <span className={styles.avatar} aria-hidden="true" />}
     <span className={styles.authorName}>{post.author.name}</span>
@@ -170,7 +173,25 @@ export function BlogGrid({
     const href = getHref?.(post);
     const inner = <>
       {post.image && <motion.div layoutId={reduced ? undefined : `${uid}-image-${post.id}`} transition={morph} className={styles.imageFrame}>
-        <img className={styles.image} src={post.image.src} alt={post.image.alt} loading={isFeatured ? "eager" : "lazy"} referrerPolicy="no-referrer" />
+        <img
+          className={styles.image}
+          src={post.image.src}
+          alt={post.image.alt}
+          loading={isFeatured ? "eager" : "lazy"}
+          referrerPolicy="no-referrer"
+          onError={(e) => {
+            const img = e.currentTarget;
+            if (!post.siteUrl) return;
+            const step = img.dataset.fallback ?? "0";
+            if (step === "0") {
+              img.dataset.fallback = "1";
+              img.src = `/api/preview?url=${encodeURIComponent(post.siteUrl)}&fallback=mshot`;
+            } else if (step === "1") {
+              img.dataset.fallback = "2";
+              img.src = `/api/preview?url=${encodeURIComponent(post.siteUrl)}&fallback=thum`;
+            }
+          }}
+        />
       </motion.div>}
       <div className={styles.cardBody}>
         <Meta post={post} />
@@ -226,14 +247,30 @@ export function BlogGrid({
       <div className={styles.inner}>
         <AnimatePresence mode="popLayout" initial={false}>
           {reading ? <motion.article key="reader" className={styles.reader} exit={{ opacity: 0, transition: { duration: motionTokens.duration.exit, ease: standard } }} aria-labelledby={`${uid}-reader-title`}>
-            <motion.button type="button" className={styles.back} onClick={close} autoFocus {...enterFade(true)}><ArrowLeft size={16} aria-hidden="true" />All posts</motion.button>
+            <motion.button type="button" className={styles.back} onClick={close} autoFocus {...enterFade(true)}><ArrowLeft size={16} aria-hidden="true" />All</motion.button>
             <motion.header className={styles.readerHead} {...enterFade(true)}>
               <Meta post={reading} />
               <h2 id={`${uid}-reader-title`} className={styles.readerTitle}>{reading.title}</h2>
               <Byline post={reading} />
             </motion.header>
             {reading.image && <motion.div layoutId={reduced ? undefined : `${uid}-image-${reading.id}`} transition={morph} className={styles.readerImage} {...(reduced ? enterFade(true) : {})}>
-              <img className={styles.image} src={reading.image.src} alt={reading.image.alt} />
+              <img
+                className={styles.image}
+                src={reading.image.src}
+                alt={reading.image.alt}
+                onError={(e) => {
+                  const img = e.currentTarget;
+                  if (!reading.siteUrl) return;
+                  const step = img.dataset.fallback ?? "0";
+                  if (step === "0") {
+                    img.dataset.fallback = "1";
+                    img.src = `/api/preview?url=${encodeURIComponent(reading.siteUrl)}&fallback=mshot`;
+                  } else if (step === "1") {
+                    img.dataset.fallback = "2";
+                    img.src = `/api/preview?url=${encodeURIComponent(reading.siteUrl)}&fallback=thum`;
+                  }
+                }}
+              />
             </motion.div>}
             {reading.designMd ? (
               <motion.div initial={{ opacity: 0, y: reduced ? 0 : 12 }} animate={{ opacity: 1, y: 0 }} transition={{ ...smooth, delay: reduced ? 0 : .12 }}>

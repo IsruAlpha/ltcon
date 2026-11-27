@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion, useReducedMotion, type TargetAndTransition, type Transition } from "motion/react";
-import { CircleAlert, Copy } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { motionTokens } from "../lib/motion-tokens";
-import { useCopyFeedback } from "../lib/use-copy-feedback";
+import { useCopyFeedback, type CopyFeedbackState } from "../lib/use-copy-feedback";
 import styles from "./copy-button.module.css";
 
 export interface CopyButtonProps {
@@ -17,91 +16,89 @@ export interface CopyButtonProps {
   onCopied?: () => void;
 }
 
-/** Copy feedback is deliberately unhurried: a slow, almost critically damped spring and long, soft crossfades read as calm, never busy.
- *  The same motion plays in reverse when the confirmation hands back to idle, so nothing ever snaps. */
-const settle = { type: "spring", visualDuration: .5, bounce: .06 } as const;
-const enter = { duration: .36, ease: [...motionTokens.ease.enter] } as const;
-const leave = { duration: .2, ease: [...motionTokens.ease.standard] } as const;
-const instant = { duration: motionTokens.duration.instant } as const;
-const soft = `blur(${motionTokens.blur.soft}px)`;
-const rest: TargetAndTransition = { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" };
-const fadeIn: TargetAndTransition = { ...rest, opacity: 0 };
-const fadeOut: TargetAndTransition = { opacity: 0, transition: instant };
-/** Icons trade places in one soft breath: the old glyph shrinks into a blur while the new one grows out of it on the slow spring. */
-const iconIn: TargetAndTransition = { opacity: 0, scale: .6, filter: soft };
-const iconOut: TargetAndTransition = { opacity: 0, scale: .6, filter: soft, transition: { duration: .24, ease: [...motionTokens.ease.standard] } };
-const iconEnter: Transition = { scale: settle, opacity: { ...enter, delay: .03 }, filter: { ...enter, delay: .03 } };
-/** Letters rise about .3em out of a soft blur; the outgoing ones lift away a little faster. */
-const glyphIn: TargetAndTransition = { opacity: 0, y: 4, filter: soft };
-const glyphOut: TargetAndTransition = { opacity: 0, y: -3, filter: soft, transition: leave };
+const ease = [...motionTokens.ease.standard] as [number, number, number, number];
+const instant = { duration: 0 } as const;
+/** Icons settle on a short critically damped spring; nothing overshoots. */
+const settle = { ...motionTokens.spring.snappy } as const;
 
-/** The success tick draws itself from its short stroke, the way a hand would write it: quick to start, then easing into place while the icon settles. */
-function DrawnCheck({ reduced }: { reduced: boolean }) {
-  return <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
-    <motion.path d="M4 12l5 5L20 6" initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }} transition={{ pathLength: { duration: .5, ease: [...motionTokens.ease.standard], delay: .05 }, opacity: { duration: .01, delay: .05 } }} />
+/*
+ * Every transform here runs on an HTML span, never inside the SVG: Safari scales SVG groups around the wrong origin,
+ * which made the old glyph collapse on iPhone. No blur either: Safari rasterizes filtered text and icons, so they look
+ * soft mid-animation and snap sharp at the end. The SVGs only animate pathLength, which every engine draws the same.
+ */
+const iconMotion = {
+  initial: { opacity: 0, scale: .7 },
+  animate: { opacity: 1, scale: 1 },
+  exit: { opacity: 0, scale: .7, transition: { duration: motionTokens.duration.instant, ease } },
+  transition: { ...settle, opacity: { duration: motionTokens.duration.instant, ease } },
+};
+const iconReduced = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: instant }, transition: instant };
+
+function CopyIcon({ size }: { size: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="9" y="9" width="12" height="12" rx="2.5" />
+    <path d="M5 15c-1.1 0-2-.9-2-2V5c0-1.1.9-2 2-2h8c1.1 0 2 .9 2 2" />
   </svg>;
 }
 
-type Glyph = { id: string; char: string; order: number };
-const toGlyphs = (chars: string[], seq: number): Glyph[] => chars.map((char, order) => ({ id: `${seq}:${order}`, char, order }));
-
-/** Shared leading and trailing characters keep their identity, so "Copy" to "Copied" only replaces the changed letters. */
-function useGlyphs(text: string) {
-  const [state, setState] = useState(() => ({ text, seq: 0, glyphs: toGlyphs([...text], 0) }));
-  if (state.text === text) return state.glyphs;
-  const prev = [...state.text], next = [...text];
-  let start = 0, end = 0;
-  while (start < prev.length && start < next.length && prev[start] === next[start]) start++;
-  while (end < prev.length - start && end < next.length - start && prev[prev.length - 1 - end] === next[next.length - 1 - end]) end++;
-  if (start < 2) start = 0;
-  if (end < 2) end = 0;
-  const seq = state.seq + 1;
-  const glyphs = [...state.glyphs.slice(0, start), ...toGlyphs(next.slice(start, next.length - end), seq), ...state.glyphs.slice(state.glyphs.length - end)];
-  setState({ text, seq, glyphs });
-  return glyphs;
-}
-
 /**
- * The label cell already reserves its widest state, so the row stays put and only the letters move. It is a layout root:
- * the letters measure their glide inside the label only, so when the button itself moves (a page entering, a panel
- * sliding, a list reflowing) they ride along instead of flying in from where the button used to be.
+ * The glyph a copy control shows: the copy icon at rest; on success it fades and a tick is drawn in its place, on
+ * failure a short alert mark. `pulse` redraws the tick when the same value is copied twice. Shared with the site's copy controls.
  */
-function MorphText({ text, reduced }: { text: string; reduced: boolean }) {
-  const glyphs = useGlyphs(text);
-  return <motion.span className={styles.glyphs} layoutRoot>
-    <AnimatePresence mode="popLayout" initial={false}>
-      {glyphs.map(glyph => <motion.span key={glyph.id} className={styles.glyph} layout={reduced ? false : "position"} layoutDependency={text} initial={reduced ? fadeIn : glyphIn} animate={rest} exit={reduced ? fadeOut : glyphOut} transition={reduced ? instant : { ...enter, delay: Math.min(glyph.order * .02, .12), layout: settle }}>{glyph.char}</motion.span>)}
+export function CopyGlyph({ state, pulse = 0, size = 16, reduced = false }: { state: CopyFeedbackState; pulse?: number; size?: number; reduced?: boolean }) {
+  const motionProps = reduced ? iconReduced : iconMotion;
+  const key = state === "copied" ? `copied-${pulse}` : state;
+  return <span className={styles.glyph} style={{ width: size, height: size }} data-state={state} aria-hidden="true">
+    <AnimatePresence initial={false}>
+      <motion.span key={key} className={styles.glyphLayer} {...motionProps}>
+        {state === "copied" ? <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <motion.path d="M5 12.5l4.5 4.5L19 7.5" initial={reduced ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={reduced ? instant : { duration: motionTokens.duration.standard, ease, delay: .06 }} />
+        </svg> : state === "error" ? <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="9" /><path d="M12 7.5v5" /><path d="M12 16.2h.01" />
+        </svg> : <CopyIcon size={size} />}
+      </motion.span>
     </AnimatePresence>
-  </motion.span>;
+  </span>;
 }
 
 export function CopyButton({ value, label = "Copy", className, iconOnly = false, variant = "outline", disabled, onCopied }: CopyButtonProps) {
-  const { state, copy } = useCopyFeedback();
+  const { state, copy } = useCopyFeedback(1800);
   const reduced = useReducedMotion() ?? false;
+  const [pulse, setPulse] = useState(0);
   const text = state === "copied" ? "Copied" : state === "error" ? "Failed" : label;
-
   async function handleCopy() {
-    if (await copy(value)) onCopied?.();
+    if (await copy(value)) {
+      setPulse(count => count + 1);
+      onCopied?.();
+    }
   }
 
-  return <><button
+  const words = reduced
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: instant }, transition: instant }
+    : {
+      initial: { opacity: 0, y: 3 },
+      animate: { opacity: 1, y: 0 },
+      exit: { opacity: 0, y: -3, transition: { duration: motionTokens.duration.instant, ease } },
+      transition: { duration: motionTokens.duration.standard, ease, delay: .04 },
+    };
+
+  return <><motion.button
     type="button"
     className={[styles.button, iconOnly && styles.iconOnly, variant === "plain" && styles.plain, className].filter(Boolean).join(" ")}
     onClick={() => void handleCopy()}
     aria-label={label}
     data-copy-state={state}
     disabled={disabled}
+    whileTap={disabled || reduced ? undefined : { scale: .97 }}
+    transition={motionTokens.spring.snappy}
   >
-    <span className={styles.icon} aria-hidden="true">
-      <AnimatePresence initial={false}>
-        <motion.span key={state} className={styles.iconInner} data-state={state} initial={reduced ? fadeIn : iconIn} animate={rest} exit={reduced ? fadeOut : iconOut} transition={reduced ? instant : iconEnter}>
-          {state === "copied" ? <DrawnCheck reduced={reduced} /> : state === "error" ? <CircleAlert size={16} strokeWidth={1.75} /> : <Copy size={16} strokeWidth={1.75} />}
-        </motion.span>
-      </AnimatePresence>
-    </span>
+    <CopyGlyph state={state} pulse={pulse} reduced={reduced} />
+    {/* The label keeps the width of its longest word, so the button never resizes and nothing around it moves. */}
     {!iconOnly && <span className={styles.label} aria-hidden="true">
-      <span className={styles.measure}>{label}</span><span className={styles.measure}>Copied</span><span className={styles.measure}>Failed</span>
-      <MorphText text={text} reduced={reduced} />
+      {[label, "Copied", "Failed"].map(word => <span key={word} className={styles.sizer}>{word}</span>)}
+      <AnimatePresence initial={false}>
+        <motion.span key={text} className={styles.word} {...words}>{text}</motion.span>
+      </AnimatePresence>
     </span>}
-  </button><span className={styles.srOnly} role="status" aria-live="polite">{state === "idle" ? "" : state === "error" ? `${label}: Could not copy` : `${label}: Copied`}</span></>;
+  </motion.button><span className={styles.srOnly} role="status" aria-live="polite">{state === "idle" ? "" : state === "error" ? `${label}: Could not copy` : `${label}: Copied`}</span></>;
 }

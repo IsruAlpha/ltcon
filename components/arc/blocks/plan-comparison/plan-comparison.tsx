@@ -41,8 +41,8 @@ const defaultPlans: PlanComparisonPlan[] = [
 const defaultFeatures: Feature[] = [
   { label: "Design.md library (browse, preview & copy)", values: { hobby: "Included", pro: "Included", scale: "Included" }, shared: true },
   { label: "Bring your own AI key (Chat & Launch Kit)", values: { hobby: "Included", pro: "Included", scale: "Included" }, shared: true },
-  { label: "Platform AI tokens / month", values: { hobby: "50,000", pro: "300,000", scale: "1,000,000" } },
-  { label: "Platform design.md generations / month", values: { hobby: "2", pro: "10", scale: "40" } },
+  { label: "Platform AI tokens / month", values: { hobby: "5,000", pro: "10,000", scale: "60,000" } },
+  { label: "Platform design.md generations / month", values: { hobby: "Not included", pro: "3", scale: "10" } },
   { label: "Saved ideas", values: { hobby: "15", pro: "50", scale: "Unlimited" } },
   { label: "Project submissions / month", values: { hobby: "2", pro: "10", scale: "30" } },
   { label: "Daily spins", values: { hobby: "5", pro: "15", scale: "Unlimited" } },
@@ -128,7 +128,7 @@ export function PlanComparison({
 
   return <section ref={rootRef} className={[styles.comparison, className].filter(Boolean).join(" ")} data-size={size} aria-labelledby={`${id}-title`}>
     <div className={styles.intro}>
-      <div><h2 id={`${id}-title`}>Pick the plan that fits</h2><p>Browse the design.md library and use your own AI key on any plan. Paid plans add more platform AI, limits, and support — switch currency to see what you would pay.</p></div>
+      <div><h2 id={`${id}-title`}>Pick the plan that fits</h2><p>Browse the design.md library and use your own AI key on any plan. Hobby includes a small platform trial; Pro and Scale add more platform AI, custom design.md generation, higher limits and support — switch currency to see what you would pay.</p></div>
       <div className={styles.billing}>
         <SegmentedControl
           label="Currency"

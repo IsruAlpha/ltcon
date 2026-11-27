@@ -2,13 +2,12 @@ import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
-const cardVariants = cva('text-card-foreground rounded-2xl', {
+const cardVariants = cva('text-card-foreground rounded-xl', {
     variants: {
         variant: {
-            default: 'bg-card ring-1 ring-foreground/6.5 shadow-lg shadow-foreground/5 dark:shadow-black/10',
-            soft: 'bg-muted',
-            mixed: 'bg-muted border',
-            outline: 'bg-card ring-1 ring-border',
+            default: 'bg-card border shadow border-transparent ring-1 ring-foreground/5',
+            soft: 'bg-foreground/5',
+            mixed: 'bg-foreground/5 border border-foreground.5',
         },
     },
     defaultVariants: {

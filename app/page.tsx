@@ -1,5 +1,5 @@
 import { HeroSection02 } from "@/components/ui/hero-02";
-import { BentoSection } from "@/components/bento-section";
+import MistFeatures10 from "@/components/features-10";
 import { FeatureSection } from "@/components/feature-section";
 import { FaqSection } from "@/components/faq";
 import { Footer } from "@/components/footer";
@@ -12,7 +12,7 @@ export default function Home() {
       <SiteHeader />
       <HeroSection02 />
       <ContentSection />
-      <BentoSection />
+      <MistFeatures10 />
       <FeatureSection />
       <FaqSection />
       <Footer />

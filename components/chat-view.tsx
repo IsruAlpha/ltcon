@@ -406,13 +406,21 @@ export function ChatView({
               {userPlan?.tokensLimit?.toLocaleString() ?? 0} tokens on the{" "}
               {userPlan?.plan ?? "hobby"} plan.
             </p>
-            <p>Upgrade your plan to keep chatting with Land. Your other workspaces stay free to use.</p>
-            <button
-              onClick={() => router.push("/pricing")}
-              className="chat-token-limit__upgrade"
-            >
-              Upgrade plan
-            </button>
+            <p>Add your own API key in Settings to keep chatting for free, or upgrade for more platform usage.</p>
+            <div className="chat-token-limit__actions">
+              <button
+                onClick={() => router.push("/dashboard/settings")}
+                className="chat-token-limit__secondary"
+              >
+                Add your own key
+              </button>
+              <button
+                onClick={() => router.push("/pricing")}
+                className="chat-token-limit__upgrade"
+              >
+                Upgrade plan
+              </button>
+            </div>
           </div>
         ) : (
           <>

@@ -4,7 +4,7 @@ import path from "node:path";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { fetchAuthMutation, fetchAuthQuery, getToken } from "@/lib/auth-server";
-import { describeProviderError, getAiModel } from "@/lib/ai";
+import { describeProviderError, getAiModel, getGroqReasoningOptions } from "@/lib/ai";
 import { resolveProviderForFeature } from "@/lib/user-ai";
 import { getDesignStyle, isDesignStyleId, DESIGN_STYLES } from "@/lib/design-styles";
 import {
@@ -27,6 +27,29 @@ function jsonError(message: string, status: number) {
 /** Rough token count when the provider does not report usage. */
 function estimateTokens(text: string) {
   return Math.ceil(text.length / 4);
+}
+
+/**
+ * The style references are full design systems (20k+ characters). Groq's
+ * on-demand tier allows 8k tokens per minute per request, so sending a whole
+ * reference can push a generation over the limit before it starts. About 5k
+ * characters carry the colours, type, spacing and component guidance the
+ * model needs; the rest is depth we can trade for a working request.
+ */
+const MAX_REFERENCE_CHARS = 5_000;
+
+/** Output budget that fits the reference, skeleton and a full document under
+ * Groq's per-minute ceiling. Other providers get a larger document. */
+const GROQ_MAX_OUTPUT_TOKENS = 6_000;
+
+function compactReference(text: string) {
+  if (text.length <= MAX_REFERENCE_CHARS) return text;
+  // Prefer cutting at a section heading so the reference keeps complete
+  // tables and component specs instead of ending mid-row.
+  const slice = text.slice(0, MAX_REFERENCE_CHARS);
+  const cut = slice.lastIndexOf("\n## ");
+  const kept = cut > 0 ? slice.slice(0, cut) : slice;
+  return `${kept.trimEnd()}\n\n[Reference truncated to stay within the provider's request limit.]`;
 }
 
 /**
@@ -164,11 +187,13 @@ export async function POST(req: Request) {
     let styleReason = "";
 
     if (!style) {
+      const pickerPrompt = buildPickerPrompt(idea, DESIGN_STYLES);
       const pick = await generateText({
         model,
         system: PICK_STYLE_SYSTEM,
-        prompt: buildPickerPrompt(idea, DESIGN_STYLES),
+        prompt: pickerPrompt,
         maxOutputTokens: 200,
+        providerOptions: getGroqReasoningOptions(provider),
       });
       tokens += readUsage(pick.usage, pick.text);
 
@@ -201,12 +226,15 @@ export async function POST(req: Request) {
     }
 
     // 2. Write the document using that style as the aesthetic reference.
-    const reference = await readReference(chosen.referenceFile);
+    const reference = compactReference(await readReference(chosen.referenceFile));
+    const designPrompt = buildDesignPrompt(idea, chosen, reference);
+    const isGroq = provider.baseURL.includes("groq.com");
     const generated = await generateText({
       model,
       system: DESIGN_SYSTEM,
-      prompt: buildDesignPrompt(idea, chosen, reference),
-      maxOutputTokens: 32000,
+      prompt: designPrompt,
+      maxOutputTokens: isGroq ? GROQ_MAX_OUTPUT_TOKENS : 32_000,
+      providerOptions: getGroqReasoningOptions(provider),
     });
     tokens += readUsage(generated.usage, generated.text);
 
