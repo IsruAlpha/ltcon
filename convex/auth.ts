@@ -16,9 +16,17 @@ const siteUrl =
   process.env.NEXT_PUBLIC_APP_URL ??
   "http://localhost:3000";
 
+const trustedOrigins = [
+  siteUrl,
+  "https://useland.space",
+  "https://www.useland.space",
+  "http://localhost:3000",
+];
+
 export const createAuth = (ctx: GenericCtx<DataModel> | Record<string, never>) => {
   return betterAuth({
     baseURL: siteUrl,
+    trustedOrigins: [...new Set(trustedOrigins)],
     database: authComponent.adapter(ctx as GenericCtx<DataModel>),
     emailAndPassword: {
       enabled: true,

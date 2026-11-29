@@ -14,6 +14,8 @@ authComponent.registerRoutes(http, createAuth, {
       process.env.SITE_URL,
       process.env.NEXT_PUBLIC_SITE_URL,
       process.env.NEXT_PUBLIC_APP_URL,
+      "https://useland.space",
+      "https://www.useland.space",
       "http://localhost:3000",
     ].filter((origin): origin is string => Boolean(origin)),
   },

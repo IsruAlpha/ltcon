@@ -1,37 +1,20 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import logoSrc from "@/public/og/logo.png?url";
 
 /**
  * "Shiori" — the Open Graph card design used for social link previews.
  *
- * Server-only: the `logo` path (e.g. "/og/logo.png") is resolved against the
- * project's `public/` folder and embedded as a data URI, since ImageResponse
- * (satori) can only load images from data URIs or absolute URLs.
+ * The logo is imported as an inlined data URI so ImageResponse (satori) can
+ * render it inside the Worker, where there is no filesystem to read from.
  */
 export interface ShioriProps {
 	background: string;
 	brand: string;
 	brandColor: string;
-	/** Path under `public/`, such as "/og/logo.png". */
-	logo: string;
 	title: string;
 	titleColor: string;
 }
 
-const logoCache = new Map<string, string>();
-
-function resolveLogo(src: string): string {
-	if (src.startsWith("data:") || /^https?:\/\//.test(src)) return src;
-	const cached = logoCache.get(src);
-	if (cached) return cached;
-	const relative = src.replace(/^\/+/, "");
-	const data = readFileSync(join(process.cwd(), "public", relative)).toString("base64");
-	const uri = `data:image/png;base64,${data}`;
-	logoCache.set(src, uri);
-	return uri;
-}
-
-export function Shiori({ background, brand, brandColor, logo, title, titleColor }: ShioriProps) {
+export function Shiori({ background, brand, brandColor, title, titleColor }: ShioriProps) {
 	return (
 		<div
 			style={{
@@ -47,7 +30,7 @@ export function Shiori({ background, brand, brandColor, logo, title, titleColor 
 			{/* Satori renders this image directly; next/image is not available in ImageResponse. */}
 			{/* eslint-disable-next-line @next/next/no-img-element */}
 			<img
-				src={resolveLogo(logo)}
+				src={logoSrc}
 				width={48}
 				height={48}
 				alt=""

@@ -81,6 +81,22 @@ without touching the code.
 | `scripts/launch-kit-plans.ps1` | Verifies the Hobby / Pro / Scale allowances |
 | `scripts/launch-kit-refund.ps1` | Verifies a failed generation refunds its slot |
 
+## Deploying to Cloudflare
+
+The app deploys as a Worker named `land` using `cf` and `cloudflare.config.ts`.
+`cf` requires Node.js 22.23+ (or 24.22+ / 26.12+).
+
+```sh
+npm run build:vinext    # cf build — produces .cloudflare/output
+npm run deploy:vinext   # build + upload secrets + cf deploy --prebuilt
+```
+
+Secrets are merged from `.env.local` and `.env.production.local` into a
+gitignored `.cloudflare/secrets.env` at deploy time; values are never stored in
+the config. `NEXT_PUBLIC_*` values are baked into the bundle, so production
+URLs belong in `.env.production.local` (kept out of git). Custom domains are
+declared in `cloudflare.config.ts` and need an active Cloudflare zone.
+
 ## License
 
 MIT

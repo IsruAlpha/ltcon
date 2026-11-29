@@ -57,3 +57,7 @@ nul
 # local tooling binaries
 webclaw.exe
 webclaw-server.exe
+/dist/
+.vinext/
+.cloudflare/
+.wrangler/

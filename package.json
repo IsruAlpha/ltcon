@@ -7,7 +7,14 @@
     "typecheck": "tsc --noEmit",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint . --ignore-pattern \"convex/_generated/**\""
+    "lint": "eslint . --ignore-pattern \"convex/_generated/**\"",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "cf build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "node scripts/prepare-cloudflare-secrets.mjs && npm run build:vinext && cf deploy --prebuilt --secrets-file .cloudflare/secrets.env"
+  },
+  "engines": {
+    "node": ">=22.23.0"
   },
   "dependencies": {
     "@ai-sdk/groq": "^4.0.42",
@@ -38,8 +45,8 @@
     "lucide-react": "^1.31.0",
     "motion": "^13.1.0",
     "next": "16.3.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "remotion": "^4.0.547",
     "shadcn": "^4.18.0",
     "simple-icons": "^16.29.0",
@@ -48,6 +55,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0-rc.7",
     "@convex-dev/eslint-plugin": "^2.0.0",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/canvas-confetti": "^1.9.0",
@@ -55,10 +63,19 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@typescript/native": "npm:typescript@^7.0.2",
+    "@vinext/cloudflare": "^1.5.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-rsc": "^0.5.39",
+    "cf": "^1.0.0-rc.6",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.3.0",
     "prettier": "^3.9.6",
+    "react-server-dom-webpack": "^19.3.1",
     "tailwindcss": "^4.3.3",
-    "typescript": "6.0.3"
-  }
+    "typescript": "6.0.3",
+    "vinext": "^1.4.7",
+    "vite": "^8.4.0",
+    "vite-css-modules": "^1.16.1"
+  },
+  "type": "module"
 }

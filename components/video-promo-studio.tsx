@@ -32,24 +32,36 @@ import {
   type SocialAspectRatio,
 } from "@/components/remocn/land-launch-video";
 import {
+  LAND_SHOWCASE_DEFAULT_PROPS,
+  LAND_SHOWCASE_FPS,
+  LAND_SHOWCASE_FRAMES,
+  LAND_SHOWCASE_HEIGHT,
+  LAND_SHOWCASE_WIDTH,
+  LandProductShowcase,
+} from "@/components/remocn/land-product-showcase";
+import {
   brandGuidelinesTimeline,
   type AudioCutSegment,
 } from "@/components/remocn/templates/brand-guidelines";
+import {
+  launchTimeline,
+  type ProductShowcaseProps,
+} from "@/components/remocn/templates/launch-anything";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 const SOCIAL_CAPTIONS = [
   {
     platform: "X / Twitter",
-    copy: `Stop searching, start building.\n\nIntroducing Land — AI-powered project idea discovery across 40+ curated design & product sources (Awwwards, Dribbble, Typewolf, Godly & more).\n\nDescribe your skills, match with ideas worth building, and ship faster.`,
+    copy: `Stop searching, start building.\n\nIntroducing Land — AI-powered project idea discovery across 300+ curated design & product sources (Awwwards, Dribbble, Typewolf, Godly & more).\n\nDescribe your skills, match with ideas worth building, and ship faster.`,
   },
   {
     platform: "LinkedIn",
-    copy: `Finding your next great project idea shouldn't take weeks of tab-hopping.\n\nWe built Land to bring 40+ curated design galleries and 300+ resources into one AI workspace. Chat with AI, match ideas to your stack, and export moodboards for your team.\n\nWatch our launch film and try Land today.`,
+    copy: `Finding your next great project idea shouldn't take weeks of tab-hopping.\n\nWe built Land to bring 300+ curated design galleries and sources into one AI workspace. Chat with AI, match ideas to your stack, and export your Launch Kit.\n\nWatch our launch film and try Land today at useland.space.`,
   },
   {
     platform: "Instagram / TikTok / Shorts",
-    copy: `40+ curated sources. 300+ design resources. 1 AI workspace.\n\nDescribe your skills and find your next build in seconds with Land. #buildinpublic #webdesign #devtools #ai`,
+    copy: `300+ curated sources. 1 AI workspace.\n\nDescribe your skills and find your next build in seconds with Land (useland.space). #buildinpublic #webdesign #devtools #ai`,
   },
 ] as const;
 
@@ -75,6 +87,7 @@ function formatMinSec(totalSec: number) {
 export function VideoPromoStudio() {
   const playerRef = useRef<PlayerRef>(null);
   const audioInputRef = useRef<HTMLInputElement>(null);
+  const [activeVideo, setActiveVideo] = useState<"showcase" | "launch">("showcase");
   const [aspectRatio, setAspectRatio] = useState<SocialAspectRatio>("16:9");
   const [presetId, setPresetId] = useState<LandThemePresetId>("vermilion");
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -157,37 +170,57 @@ export function VideoPromoStudio() {
         );
       }
 
-      const { getBlob } = await renderMediaOnWeb({
-        composition: {
-          id: RENDER_COMPOSITION_IDS["16:9"],
-          component: LandLaunchVideo,
-          durationInFrames: LAND_LAUNCH_FRAMES,
-          fps: LAND_LAUNCH_FPS,
-          width: landscape.width,
-          height: landscape.height,
-        },
-        inputProps: {
-          ...LAND_LAUNCH_DEFAULT_PROPS,
-          aspectRatio: "16:9",
-          accentColor: preset.accentColor,
-          theme: preset.theme,
-          audioSrc: customAudioUrl ?? LAND_LAUNCH_DEFAULT_PROPS.audioSrc,
-          audioCuts: customAudioUrl ? audioCuts : undefined,
-        },
-        container: "mp4",
-        videoCodec: "h264",
-        audioCodec: muted ? null : "aac",
-        muted,
-        outputTarget: "arraybuffer",
-        signal: controller.signal,
-        onProgress: ({ progress }) => setRenderProgress(progress),
-      });
+      const isShowcase = activeVideo === "showcase";
+      const { getBlob } = isShowcase
+        ? await renderMediaOnWeb({
+            composition: {
+              id: "LandProductShowcase",
+              component: LandProductShowcase,
+              durationInFrames: LAND_SHOWCASE_FRAMES,
+              fps: LAND_SHOWCASE_FPS,
+              width: LAND_SHOWCASE_WIDTH,
+              height: LAND_SHOWCASE_HEIGHT,
+            },
+            inputProps: showcaseInputProps,
+            container: "mp4",
+            videoCodec: "h264",
+            audioCodec: muted ? null : "aac",
+            muted,
+            outputTarget: "arraybuffer",
+            signal: controller.signal,
+            onProgress: ({ progress }) => setRenderProgress(progress),
+          })
+        : await renderMediaOnWeb({
+            composition: {
+              id: RENDER_COMPOSITION_IDS["16:9"],
+              component: LandLaunchVideo,
+              durationInFrames: LAND_LAUNCH_FRAMES,
+              fps: LAND_LAUNCH_FPS,
+              width: landscape.width,
+              height: landscape.height,
+            },
+            inputProps: {
+              ...LAND_LAUNCH_DEFAULT_PROPS,
+              aspectRatio: "16:9",
+              accentColor: preset.accentColor,
+              theme: preset.theme,
+              audioSrc: customAudioUrl ?? LAND_LAUNCH_DEFAULT_PROPS.audioSrc,
+              audioCuts: customAudioUrl ? audioCuts : undefined,
+            },
+            container: "mp4",
+            videoCodec: "h264",
+            audioCodec: muted ? null : "aac",
+            muted,
+            outputTarget: "arraybuffer",
+            signal: controller.signal,
+            onProgress: ({ progress }) => setRenderProgress(progress),
+          });
 
       const blob = await getBlob();
       const objectUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = objectUrl;
-      link.download = "land-launch-16x9.mp4";
+      link.download = isShowcase ? "land-showcase-16x9.mp4" : "land-launch-16x9.mp4";
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -296,7 +329,19 @@ export function VideoPromoStudio() {
     playerRef.current?.play();
   };
 
-  const renderCommand = `npx remotion render remotion/index.ts ${RENDER_COMPOSITION_IDS[aspectRatio]} out/land-launch-${aspectRatio.replace(":", "x")}.mp4`;
+  const showcaseInputProps: ProductShowcaseProps = useMemo(
+    () => ({
+      ...LAND_SHOWCASE_DEFAULT_PROPS,
+      accentColor: presetId === "cobalt" ? "#2563EB" : presetId === "monochrome" ? "#18181B" : "#245744",
+      audioSrc: customAudioUrl ?? LAND_SHOWCASE_DEFAULT_PROPS.audioSrc,
+    }),
+    [presetId, customAudioUrl],
+  );
+
+  const renderCommand =
+    activeVideo === "showcase"
+      ? `npx remotion render remotion/index.ts LandProductShowcase out/land-showcase-16x9.mp4`
+      : `npx remotion render remotion/index.ts ${RENDER_COMPOSITION_IDS[aspectRatio]} out/land-launch-${aspectRatio.replace(":", "x")}.mp4`;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-6 pt-28 pb-24 md:pt-32">
@@ -305,10 +350,14 @@ export function VideoPromoStudio() {
         <div className="max-w-2xl space-y-3">
           <div className="inline-flex items-center gap-2 rounded-full border border-border/70 bg-card/60 px-3 py-1 text-xs font-medium text-muted-foreground">
             <Film className="size-3.5" />
-            <span>Product Launch Film · @remocn/brand-guidelines</span>
+            <span>
+              {activeVideo === "showcase"
+                ? "Product Showcase · @remocn/launch-anything"
+                : "Product Launch Film · @remocn/brand-guidelines"}
+            </span>
           </div>
           <h1 className="text-balance text-4xl font-semibold tracking-tight md:text-5xl">
-            Land Launch Video
+            {activeVideo === "showcase" ? "Land Product Showcase" : "Land Launch Video"}
           </h1>
           <p className="text-balance text-base text-muted-foreground md:text-lg">
             Built programmatically in React with Remotion. Switch aspect ratios
@@ -368,8 +417,51 @@ export function VideoPromoStudio() {
         ) : null}
       </div>
 
+      {/* Video Switcher */}
+      <div className="mt-8 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveVideo("showcase");
+            setAspectRatio("16:9");
+          }}
+          className={`rounded-xl border px-4 py-2.5 text-left text-xs transition-colors ${
+            activeVideo === "showcase"
+              ? "border-foreground bg-foreground text-background"
+              : "border-border/70 bg-card/50 text-foreground hover:bg-muted/60"
+          }`}
+        >
+          <div className="font-semibold">Product Showcase (26.7s)</div>
+          <div
+            className={`text-[11px] ${
+              activeVideo === "showcase" ? "text-background/75" : "text-muted-foreground"
+            }`}
+          >
+            @remocn/launch-anything · Laptop &amp; Portal
+          </div>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveVideo("launch")}
+          className={`rounded-xl border px-4 py-2.5 text-left text-xs transition-colors ${
+            activeVideo === "launch"
+              ? "border-foreground bg-foreground text-background"
+              : "border-border/70 bg-card/50 text-foreground hover:bg-muted/60"
+          }`}
+        >
+          <div className="font-semibold">Launch Film (17.9s)</div>
+          <div
+            className={`text-[11px] ${
+              activeVideo === "launch" ? "text-background/75" : "text-muted-foreground"
+            }`}
+          >
+            @remocn/brand-guidelines · Editorial
+          </div>
+        </button>
+      </div>
+
       {/* Controls Bar */}
-      <div className="mt-10 grid gap-4 rounded-2xl border border-border/70 bg-card/50 p-4 md:grid-cols-2">
+      <div className="mt-4 grid gap-4 rounded-2xl border border-border/70 bg-card/50 p-4 md:grid-cols-2">
         {/* Aspect Ratio Switcher */}
         <div className="space-y-2">
           <div className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
@@ -619,44 +711,80 @@ export function VideoPromoStudio() {
           className="w-full overflow-hidden rounded-2xl border border-white/10 shadow-2xl"
           style={{
             maxWidth:
-              aspectRatio === "9:16"
-                ? 380
-                : aspectRatio === "1:1"
-                  ? 560
-                  : 960,
-            aspectRatio: `${format.width} / ${format.height}`,
+              activeVideo === "showcase"
+                ? 960
+                : aspectRatio === "9:16"
+                  ? 380
+                  : aspectRatio === "1:1"
+                    ? 560
+                    : 960,
+            aspectRatio:
+              activeVideo === "showcase"
+                ? `${LAND_SHOWCASE_WIDTH} / ${LAND_SHOWCASE_HEIGHT}`
+                : `${format.width} / ${format.height}`,
           }}
         >
-          <Player
-            ref={playerRef}
-            component={LandLaunchVideo}
-            inputProps={inputProps}
-            durationInFrames={LAND_LAUNCH_FRAMES}
-            fps={LAND_LAUNCH_FPS}
-            compositionWidth={format.width}
-            compositionHeight={format.height}
-            style={{ width: "100%", height: "100%" }}
-            controls
-            autoPlay
-            loop
-            clickToPlay
-          />
+          {activeVideo === "showcase" ? (
+            <Player
+              key="showcase-player"
+              ref={playerRef}
+              component={LandProductShowcase}
+              inputProps={showcaseInputProps}
+              durationInFrames={LAND_SHOWCASE_FRAMES}
+              fps={LAND_SHOWCASE_FPS}
+              compositionWidth={LAND_SHOWCASE_WIDTH}
+              compositionHeight={LAND_SHOWCASE_HEIGHT}
+              style={{ width: "100%", height: "100%" }}
+              controls
+              autoPlay
+              loop
+              clickToPlay
+            />
+          ) : (
+            <Player
+              key="launch-player"
+              ref={playerRef}
+              component={LandLaunchVideo}
+              inputProps={inputProps}
+              durationInFrames={LAND_LAUNCH_FRAMES}
+              fps={LAND_LAUNCH_FPS}
+              compositionWidth={format.width}
+              compositionHeight={format.height}
+              style={{ width: "100%", height: "100%" }}
+              controls
+              autoPlay
+              loop
+              clickToPlay
+            />
+          )}
         </div>
 
         {/* Scene Chapters + Quick Actions */}
         <div className="mt-5 flex w-full max-w-4xl flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            {brandGuidelinesTimeline.map((scene, idx) => (
-              <button
-                key={scene.name}
-                type="button"
-                onClick={() => seekToScene(scene.from + 10)}
-                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-neutral-300 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <span className="mr-1 text-neutral-500">0{idx + 1}</span>
-                {scene.name}
-              </button>
-            ))}
+            {activeVideo === "showcase"
+              ? launchTimeline.map((scene, idx) => (
+                  <button
+                    key={scene.id}
+                    type="button"
+                    onClick={() => seekToScene(scene.from + 5)}
+                    className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs capitalize text-neutral-300 transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    <span className="mr-1 text-neutral-500">0{idx + 1}</span>
+                    {scene.id}
+                  </button>
+                ))
+              : brandGuidelinesTimeline.map((scene, idx) => (
+                  <button
+                    key={scene.name}
+                    type="button"
+                    onClick={() => seekToScene(scene.from + 10)}
+                    className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-neutral-300 transition-colors hover:bg-white/10 hover:text-white"
+                  >
+                    <span className="mr-1 text-neutral-500">0{idx + 1}</span>
+                    {scene.name}
+                  </button>
+                ))}
           </div>
 
           <div className="flex items-center gap-2">

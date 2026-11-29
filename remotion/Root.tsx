@@ -6,6 +6,14 @@ import {
   LAND_VIDEO_FORMATS,
   LandLaunchVideo,
 } from "../components/remocn/land-launch-video";
+import {
+  LAND_SHOWCASE_DEFAULT_PROPS,
+  LAND_SHOWCASE_FPS,
+  LAND_SHOWCASE_FRAMES,
+  LAND_SHOWCASE_HEIGHT,
+  LAND_SHOWCASE_WIDTH,
+  LandProductShowcase,
+} from "../components/remocn/land-product-showcase";
 
 export const RemotionRoot = () => {
   return (
@@ -45,6 +53,15 @@ export const RemotionRoot = () => {
           ...LAND_LAUNCH_DEFAULT_PROPS,
           aspectRatio: "9:16" as const,
         }}
+      />
+      <Composition
+        id="LandProductShowcase"
+        component={LandProductShowcase}
+        durationInFrames={LAND_SHOWCASE_FRAMES}
+        fps={LAND_SHOWCASE_FPS}
+        width={LAND_SHOWCASE_WIDTH}
+        height={LAND_SHOWCASE_HEIGHT}
+        defaultProps={LAND_SHOWCASE_DEFAULT_PROPS}
       />
     </>
   );

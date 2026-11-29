@@ -105,7 +105,7 @@ export const LAND_LAUNCH_DEFAULT_PROPS: BrandGuidelinesProps = {
     brandName: "Land",
     openingTagline: "Find your next idea.",
     guidelinesLabel: "LAND IDEAS WORTH BUILDING",
-    collageTitle: "40+ curated sources. One AI workspace.",
+    collageTitle: "300+ curated sources. One AI workspace.",
     collectionLabel: "Discover / Save / Ship",
     footer: "Stop searching, start building.",
   },
@@ -118,7 +118,7 @@ export const LAND_LAUNCH_DEFAULT_PROPS: BrandGuidelinesProps = {
   phrases: [
     "Stop searching.",
     "Start building.",
-    "40+ curated sources.",
+    "300+ curated sources.",
     "Spin for a spark.",
     "Chat with AI.",
     "Match your skills.",
@@ -260,7 +260,7 @@ export function LandLaunchVideo({
           />
           Land — AI Idea Discovery
         </span>
-        <span>40+ Curated Sources</span>
+        <span>300+ Curated Sources</span>
       </div>
 
       {/* Bottom social CTA bar */}

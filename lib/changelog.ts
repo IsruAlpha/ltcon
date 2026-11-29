@@ -8,6 +8,51 @@ import type { ChangelogEntry } from "@/components/arc/blocks/changelog-feed/chan
  * The sidebar "latest change" card and the changelog page both read from here.
  */
 export const changelogEntries: ChangelogEntry[] = [
+	// ── November 2026 (link previews) ────────────────────────────
+	{
+		id: "og-images-on-cloudflare",
+		month: "2026-11",
+		date: "Nov 30",
+		iso: "2026-11-30",
+		version: "0.17.12",
+		kind: "fixed",
+		title: "Link previews are back",
+		summary: "Open Graph images now render on Cloudflare for the homepage, shared projects, and shared saved-idea pages.",
+		details: [
+			"The homepage preview card no longer fails to render because the font and logo are bundled into the Worker instead of read from disk.",
+			"Project and saved-idea share links generate their own preview images from the live data behind them.",
+		],
+	},
+	// ── November 2026 (auth) ─────────────────────────────────────
+	{
+		id: "auth-origin-production",
+		month: "2026-11",
+		date: "Nov 30",
+		iso: "2026-11-30",
+		version: "0.17.11",
+		kind: "fixed",
+		title: "Sign-in works on the live domain",
+		summary: "Login and sign-up no longer bounce back to localhost or reject the site's origin.",
+		details: [
+			"The backend now trusts the production domain and sends social login callbacks back to useland.space.",
+			"CORS and trusted origins include both the apex and www domains, while localhost still works for local development.",
+		],
+	},
+	// ── November 2026 (Cloudflare) ───────────────────────────────
+	{
+		id: "cloudflare-workers-launch",
+		month: "2026-11",
+		date: "Nov 30",
+		iso: "2026-11-30",
+		version: "0.17.10",
+		kind: "improved",
+		title: "Land lives on Cloudflare",
+		summary: "Land now serves from Cloudflare Workers at useland.space, with www covered too.",
+		details: [
+			"The site runs as a Worker with secrets uploaded at deploy time, so production URLs no longer bake in localhost.",
+			"Both useland.space and www.useland.space point at the same Worker, with HTTPS certificates provisioned automatically.",
+		],
+	},
 	// ── November 2026 (payments) ─────────────────────────────────
 	{
 		id: "polar-production-mode",
