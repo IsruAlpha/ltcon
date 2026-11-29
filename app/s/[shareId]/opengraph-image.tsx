@@ -29,84 +29,61 @@ function clamp(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max - 1).trimEnd()}…`;
 }
 
-export default async function Image({ params }: { params: Promise<{ shareId: string }> }) {
-  const { shareId } = await params;
-  const share = await fetchQuery(getSavedShareRef, { shareId }).catch(() => null);
-
-  if (!share) {
-    return new ImageResponse(
-      <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "#0b0b0b", color: "#fff", fontSize: 48 }}>
-        Saved list not found
-      </div>,
-      size,
-    );
-  }
-
-  const items = share.items.slice(0, 6);
-  const tiles = [...items];
-  while (tiles.length < 6) tiles.push({ title: "More ideas on Land", url: "", description: null, image: null, favicon: null });
-
+function card(title: string, subtitle: string, lines: string[]) {
   return new ImageResponse(
     <div
       style={{
         width: "100%",
         height: "100%",
         display: "flex",
-        padding: 42,
-        background: "linear-gradient(135deg,#090909 0%,#141414 55%,#0d0d0d 100%)",
+        flexDirection: "column",
+        padding: 64,
+        background: "#0d0d0d",
         color: "#f5f5f5",
         fontFamily: "sans-serif",
       }}
     >
-      <div style={{ position: "absolute", inset: 0, background: "radial-gradient(circle at top left, rgba(99,102,241,.22), transparent 35%), radial-gradient(circle at bottom right, rgba(255,255,255,.08), transparent 30%)" }} />
-      <div style={{ display: "flex", width: "100%", height: "100%", gap: 28, position: "relative" }}>
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: "36%", padding: "16px 4px" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, color: "#d4d4d4", fontSize: 24 }}>
-            <div style={{ width: 12, height: 12, borderRadius: 999, background: "#a5b4fc", boxShadow: "0 0 0 6px rgba(165,180,252,.16)" }} />
-            Land
-          </div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div style={{ fontSize: 18, color: "#a5b4fc", textTransform: "uppercase", letterSpacing: 2 }}>Saved ideas</div>
-            <div style={{ fontSize: 54, lineHeight: 1.06, letterSpacing: -2, fontWeight: 700 }}>{clamp(`${share.ownerName}'s taste`, 48)}</div>
-            <div style={{ fontSize: 24, lineHeight: 1.4, color: "#bdbdbd" }}>
-              {share.items.length} project{share.items.length === 1 ? "" : "s"} curated on Land.
-            </div>
-          </div>
-          <div style={{ fontSize: 20, color: "#a3a3a3" }}>land.dev / saved ideas</div>
-        </div>
-
-        <div style={{ display: "flex", width: "64%", flexWrap: "wrap", gap: 14, alignContent: "center" }}>
-          {tiles.map((item, i) => (
-            <div
-              key={`${item.url}-${i}`}
-              style={{
-                display: "flex",
-                width: "calc(50% - 7px)",
-                height: 164,
-                borderRadius: 18,
-                overflow: "hidden",
-                border: "1px solid rgba(255,255,255,.08)",
-                background: "#171717",
-                position: "relative",
-              }}
-            >
-              {item.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.image} alt={item.title} width="360" height="164" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              ) : (
-                <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg,#171717,#222)", color: "#d4d4d4", fontSize: 28, fontWeight: 600, padding: 20, textAlign: "center" }}>
-                  {clamp(item.title, 28)}
-                </div>
-              )}
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0) 55%)" }} />
-              <div style={{ position: "absolute", left: 14, right: 14, bottom: 12, fontSize: 18, fontWeight: 600, color: "#f5f5f5" }}>
-                {clamp(item.title, 34)}
-              </div>
-            </div>
-          ))}
-        </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, color: "#a5b4fc", fontSize: 26 }}>
+        <div style={{ width: 14, height: 14, borderRadius: 999, background: "#a5b4fc" }} />
+        Land · saved ideas
       </div>
+      <div style={{ marginTop: 36, fontSize: 62, fontWeight: 700, letterSpacing: -2, lineHeight: 1.1 }}>
+        {clamp(title, 52)}
+      </div>
+      <div style={{ marginTop: 16, fontSize: 27, color: "#bdbdbd" }}>{subtitle}</div>
+      <div style={{ marginTop: 40, display: "flex", flexDirection: "column", gap: 16 }}>
+        {lines.map((line, i) => (
+          <div key={`${i}-${line}`} style={{ display: "flex", gap: 18, fontSize: 25, color: "#d4d4d4" }}>
+            <div style={{ color: "#a5b4fc", fontWeight: 700 }}>{String(i + 1).padStart(2, "0")}</div>
+            <div>{clamp(line, 58)}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ marginTop: "auto", fontSize: 22, color: "#a3a3a3" }}>useland.space</div>
     </div>,
     size,
   );
+}
+
+export default async function Image({ params }: { params: Promise<{ shareId: string }> }) {
+  let share: SavedShare | null = null;
+
+  try {
+    const { shareId } = await params;
+    share = await fetchQuery(getSavedShareRef, { shareId }).catch(() => null);
+    if (!share) return card("Saved ideas on Land", "A curated list from Land", []);
+
+    const titles = share.items.slice(0, 3).map((item) => item.title || "An idea worth exploring");
+    return card(
+      `${share.ownerName}'s taste`,
+      `${share.items.length} project${share.items.length === 1 ? "" : "s"} curated on Land`,
+      titles,
+    );
+  } catch {
+    return card(
+      share ? `${share.ownerName}'s saved ideas` : "Saved ideas on Land",
+      "A curated list from Land",
+      [],
+    );
+  }
 }

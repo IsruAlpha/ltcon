@@ -3,6 +3,7 @@ import { fetchQuery } from "convex/nextjs";
 import { makeFunctionReference } from "convex/server";
 import sites from "@/public/sites.json";
 import { decodeProjectShareId } from "@/lib/project-share";
+import { safeImageDataUri } from "@/lib/og-image";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -133,6 +134,7 @@ export default async function Image({
     project.description || `A project worth checking out, shared from Land.`,
     150,
   );
+  const previewImage = await safeImageDataUri(project.image, 200_000);
 
   return new ImageResponse(
     (
@@ -279,10 +281,10 @@ export default async function Image({
                 justifyContent: "center",
               }}
             >
-              {project.image ? (
+              {previewImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={project.image}
+                  src={previewImage}
                   alt={title}
                   width="592"
                   height="518"
