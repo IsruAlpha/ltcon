@@ -63,6 +63,15 @@ export default function Pricing() {
           metadata: { plan },
         })
         if (url) {
+          // A sandbox checkout URL means the backend is not using the live
+          // Polar organisation. Fail clearly instead of sending a paying
+          // customer into a test-mode page.
+          if (/sandbox/i.test(url)) {
+            setCheckoutError(
+              'Card checkout is still in test mode. Please contact support.'
+            )
+            return
+          }
           window.location.href = url
           return
         }

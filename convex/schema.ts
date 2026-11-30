@@ -54,6 +54,10 @@ export default defineSchema({
     email: v.string(),
     phone: v.optional(v.string()),
     message: v.string(),
+    /** Where the note came from, so the admin can separate feedback from contact. */
+    source: v.optional(
+      v.union(v.literal("contact"), v.literal("dashboard-feedback"))
+    ),
     createdAt: v.number(),
   }),
   changelogSubscribers: defineTable({

@@ -67,6 +67,9 @@ export const polar = new Polar<DataModel, Record<string, string>>(
       };
     },
     products: configuredProducts(),
+    // Live payments only: never let a stray POLAR_SERVER=sandbox value turn a
+    // production checkout into a test-mode session.
+    server: "production",
   }
 );
 

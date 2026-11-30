@@ -8,6 +8,39 @@ import type { ChangelogEntry } from "@/components/arc/blocks/changelog-feed/chan
  * The sidebar "latest change" card and the changelog page both read from here.
  */
 export const changelogEntries: ChangelogEntry[] = [
+	// ── November 2026 (projects + mobile polish) ─────────────────
+	{
+		id: "all-projects-count-mobile-feature-notes",
+		month: "2026-11",
+		date: "Nov 30",
+		iso: "2026-11-30",
+		version: "0.17.14",
+		kind: "improved",
+		title: "Every project counts, cleaner mobile notes",
+		summary:
+			"The All filter now includes every crawled site, and the two feature notes on mobile are plain text like desktop.",
+		details: [
+			"The projects grid no longer stops at 300 crawled sites, so the All chip stays correct as new projects are discovered.",
+			"The Curated and Fast notes on mobile lost their card boxes and now read like the desktop feature text.",
+		],
+	},
+	// ── November 2026 (dashboard + checkout polish) ──────────────
+	{
+		id: "feedback-box-card-actions-live-checkout",
+		month: "2026-11",
+		date: "Nov 30",
+		iso: "2026-11-30",
+		version: "0.17.13",
+		kind: "improved",
+		title: "Cleaner cards, direct feedback, live checkout",
+		summary:
+			"Project actions stay tucked away on phones, feedback lands in the admin dashboard, and Polar checkout is pinned to the live environment.",
+		details: [
+			"On touch screens the View, Save and Share buttons now open from a small actions button instead of looking like a card stuck in hover state.",
+			"The dashboard has a simple feedback box; messages appear in the admin dashboard's Messages tab with a Feedback badge.",
+			"Polar checkout now uses the live environment explicitly and refuses to redirect to a sandbox URL.",
+		],
+	},
 	// ── November 2026 (link previews) ────────────────────────────
 	{
 		id: "og-images-on-cloudflare",

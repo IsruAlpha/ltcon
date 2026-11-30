@@ -116,10 +116,11 @@ export const getProjectByUrl = query({
 export const listCrawledSites = query({
   args: { limit: v.optional(v.number()) },
   handler: async (ctx, { limit }) => {
-    const sites = await ctx.db
-      .query("crawled_sites")
-      .order("desc")
-      .take(limit ?? 300);
+    // The public projects grid intentionally shows every crawled site. A
+    // default cap used to make the "All" filter chip stale as the crawler
+    // kept adding projects. Callers can still pass `limit` for bounded views.
+    const base = ctx.db.query("crawled_sites").order("desc");
+    const sites = limit === undefined ? await base.collect() : await base.take(limit);
 
     return await Promise.all(
       sites.map(async (site) => {

@@ -3,7 +3,13 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { BookmarkIcon, CheckIcon, ExternalLinkIcon, SearchIcon } from "lucide-react";
+import {
+  BookmarkIcon,
+  CheckIcon,
+  ExternalLinkIcon,
+  MoreHorizontalIcon,
+  SearchIcon,
+} from "lucide-react";
 import { useCopyFeedback } from "@/components/arc/lib/use-copy-feedback";
 import { absoluteProjectShareUrl } from "@/lib/project-share";
 
@@ -256,9 +262,15 @@ export function ProjectsGrid({ sites }: { sites: Site[] }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<CategoryId | "all">("all");
   const [bookmarkError, setBookmarkError] = useState("");
+  // Touch devices have no hover, so actions stay tucked away until the card's
+  // small "more" button is tapped. This keeps the grid from looking stuck in
+  // a permanent hover state on phones.
+  const [revealedCard, setRevealedCard] = useState<string | null>(null);
   const bookmarks = useQuery(api.bookmarks.listBookmarks) ?? [];
   const approvedSubmissions = useQuery(api.submissions.listApproved);
-  const crawledSites = useQuery(api.crawlerQueries.listCrawledSites, { limit: 300 });
+  // No client-side cap: the "All" chip must reflect every crawled site, not
+  // just the first page the browser happened to load.
+  const crawledSites = useQuery(api.crawlerQueries.listCrawledSites, {});
   // Surfaced so a broken crawler is visible to users instead of silently
   // showing a grid that stopped growing weeks ago.
   const crawlerHealth = useQuery(api.crawlerQueries.crawlerHealth);
@@ -514,10 +526,15 @@ export function ProjectsGrid({ sites }: { sites: Site[] }) {
               key={site.url}
               className="project-card"
               onPointerLeave={(e) => {
+                // Touch pointers fire "leave" on lift-off, which would close the
+                // menu immediately after it is tapped. Only reset for a real
+                // mouse leaving the card.
+                if (e.pointerType !== "mouse") return;
                 const active = document.activeElement;
                 if (active instanceof HTMLElement && e.currentTarget.contains(active)) {
                   active.blur();
                 }
+                setRevealedCard((current) => (current === site.url ? null : current));
               }}
             >
               <div className="project-card__image">
@@ -557,7 +574,22 @@ export function ProjectsGrid({ sites }: { sites: Site[] }) {
                     <h3 className="project-card__title">
                       {site.title || hostname}
                     </h3>
-                    <div className="project-card__actions">
+                    <button
+                      type="button"
+                      className="project-card__reveal"
+                      aria-expanded={revealedCard === site.url}
+                      aria-label={`${revealedCard === site.url ? "Hide" : "Show"} actions for ${site.title || hostname}`}
+                      onClick={() =>
+                        setRevealedCard((current) =>
+                          current === site.url ? null : site.url
+                        )
+                      }
+                    >
+                      <MoreHorizontalIcon className="size-4" />
+                    </button>
+                    <div
+                      className={`project-card__actions${revealedCard === site.url ? " project-card__actions--open" : ""}`}
+                    >
                       <a
                         href={site.url}
                         target="_blank"

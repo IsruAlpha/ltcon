@@ -121,7 +121,7 @@ export default function ContentSection() {
                                 />
                             </svg>
                             <span className="content-mobile__feature-text">
-                                Curated. Hand-picked ideas from 40+ premium sources.
+                                <span className="text-foreground font-medium">Curated.</span> Hand-picked ideas from 40+ premium sources.
                             </span>
                         </div>
 
@@ -143,7 +143,7 @@ export default function ContentSection() {
                                 />
                             </svg>
                             <span className="content-mobile__feature-text">
-                                Fast. Describe your skills and find your next build in seconds.
+                                <span className="text-foreground font-medium">Fast.</span> Describe your skills and find your next build in seconds.
                             </span>
                         </div>
                     </div>

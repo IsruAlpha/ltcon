@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FeedbackBox } from "@/components/feedback-box";
 import {
 	MessageSquareIcon,
 	FolderIcon,
@@ -65,6 +66,7 @@ export default function DashboardPage() {
 					</Link>
 				))}
 			</div>
+			<FeedbackBox />
 		</div>
 	);
 }

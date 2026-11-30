@@ -9,14 +9,20 @@ const MESSAGE_MAX = 5000;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const MESSAGE_SOURCE = v.union(
+  v.literal("contact"),
+  v.literal("dashboard-feedback")
+);
+
 export const send = mutation({
   args: {
     name: v.string(),
     email: v.string(),
     message: v.string(),
     phone: v.optional(v.string()),
+    source: v.optional(MESSAGE_SOURCE),
   },
-  handler: async (ctx, { name, email, message, phone }) => {
+  handler: async (ctx, { name, email, message, phone, source }) => {
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
     const trimmedMessage = message.trim();
@@ -43,6 +49,7 @@ export const send = mutation({
       email: trimmedEmail,
       message: trimmedMessage,
       ...(trimmedPhone ? { phone: trimmedPhone } : {}),
+      source: source ?? "contact",
       createdAt: Date.now(),
     });
   },

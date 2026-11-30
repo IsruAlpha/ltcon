@@ -394,6 +394,7 @@ type ContactMessage = {
   email: string;
   phone?: string;
   message: string;
+  source?: "contact" | "dashboard-feedback";
   createdAt: number;
 };
 
@@ -447,6 +448,11 @@ function MessagesList({
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="truncate text-sm font-medium">{msg.name}</h3>
+              {msg.source === "dashboard-feedback" && (
+                <span className="rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                  Feedback
+                </span>
+              )}
               <a
                 href={`mailto:${msg.email}`}
                 className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
